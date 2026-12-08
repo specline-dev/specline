@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { extname, join, relative, resolve } from 'node:path';
+import { extname, join, relative } from 'node:path';
 import { validateSpec } from './check.js';
+import { loadProject } from './project.js';
 import { scenarioIds } from './scenarios.js';
 import { IGNORED_DIRS } from './tree.js';
 
@@ -9,7 +10,8 @@ const CODE_EXTENSIONS = new Set([
   '.py', '.go', '.rb', '.cs', '.rs', '.php', '.swift', '.feature',
 ]);
 const MAX_FILE_BYTES = 1024 * 1024;
-const CITATION = /specline:\s*([a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*)/g;
+const ID = '[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*';
+const CITATION = new RegExp(`specline:\\s*(${ID})`, 'g');
 
 /** Scans source files for "specline: <id>" citations. Returns Map<id, relative file paths>. */
 export function findCitations(root) {
@@ -35,15 +37,29 @@ export function findCitations(root) {
   return citations;
 }
 
+/** Scenario ids listed under "## Not in this repo" in a plan. */
+export function notInThisRepo(planText) {
+  const ids = new Set();
+  let inSection = false;
+  for (const line of planText.split(/\r?\n/)) {
+    if (/^##\s/.test(line)) inSection = /^##\s+Not in this repo\s*$/i.test(line);
+    else if (inSection) for (const m of line.matchAll(new RegExp(ID, 'g'))) ids.add(m[0]);
+  }
+  return ids;
+}
+
 /**
- * Compares a spec's scenarios with the tests that cite them.
- * Pure function: returns { covered, missing, orphans }.
+ * Compares a spec's scenarios with the tests that cite them. Scenarios the plan lists
+ * as not in this repo (and that no test here cites) are not applicable.
+ * Pure function: returns { covered, missing, notHere, orphans }.
  */
-export function compare(scenarios, citations, capability) {
+export function compare(scenarios, citations, capability, notHere = new Set()) {
   const ids = new Set(scenarios.map((s) => s.id));
+  const applicable = (s) => citations.has(s.id) || !notHere.has(s.id);
   return {
     covered: scenarios.filter((s) => citations.has(s.id)),
-    missing: scenarios.filter((s) => !citations.has(s.id)),
+    missing: scenarios.filter((s) => !citations.has(s.id) && applicable(s)),
+    notHere: scenarios.filter((s) => !applicable(s)),
     orphans: [...citations.keys()].filter((id) => id.startsWith(`${capability}/`) && !ids.has(id)),
   };
 }
@@ -55,10 +71,19 @@ export function verifySpec(capability, rootArg = '.') {
     return 1;
   }
 
-  const root = resolve(rootArg);
-  const specFile = join(root, 'specline', 'specs', capability, 'spec.md');
+  const project = loadProject(rootArg);
+  if (project.error) {
+    console.error(project.error);
+    return 1;
+  }
+  if (project.isSpecsRepo) {
+    console.error('This is a specs-only repo. Run verify-spec from a code repo that points at it.');
+    return 1;
+  }
+
+  const specFile = join(project.specsDir, capability, 'spec.md');
   if (!existsSync(specFile)) {
-    console.error(`No spec found at specline/specs/${capability}/spec.md`);
+    console.error(`No spec found at ${specFile}`);
     return 1;
   }
 
@@ -70,9 +95,12 @@ export function verifySpec(capability, rootArg = '.') {
     return 1;
   }
 
+  const planFile = join(project.plansDir, capability, 'plan.md');
+  const excluded = existsSync(planFile) ? notInThisRepo(readFileSync(planFile, 'utf8')) : new Set();
+
   const scenarios = scenarioIds(spec, capability);
-  const citations = findCitations(root);
-  const { covered, missing, orphans } = compare(scenarios, citations, capability);
+  const citations = findCitations(project.root);
+  const { covered, missing, notHere, orphans } = compare(scenarios, citations, capability, excluded);
 
   let currentRequirement = null;
   for (const s of scenarios) {
@@ -82,14 +110,17 @@ export function verifySpec(capability, rootArg = '.') {
     }
     const files = citations.get(s.id);
     if (files) console.log(`  ok       ${s.scenario}  (${files.join(', ')})`);
+    else if (notHere.some((n) => n.id === s.id)) console.log(`  n/a      ${s.scenario}  (not in this repo, per plan.md)`);
     else console.log(`  MISSING  ${s.scenario}\n           cite: specline: ${s.id}`);
   }
   for (const id of orphans) {
     console.log(`\n  ORPHAN   ${id}  (cited in ${citations.get(id).join(', ')}, but no such scenario)`);
   }
 
+  const applicableCount = scenarios.length - notHere.length;
   console.log(
-    `\n${capability}: ${covered.length}/${scenarios.length} scenarios have tests, ${missing.length} missing, ${orphans.length} orphaned.`,
+    `\n${capability}: ${covered.length}/${applicableCount} applicable scenarios have tests, ${missing.length} missing, ${orphans.length} orphaned` +
+      (notHere.length > 0 ? `, ${notHere.length} not in this repo.` : '.'),
   );
   return missing.length > 0 || orphans.length > 0 ? 1 : 0;
 }

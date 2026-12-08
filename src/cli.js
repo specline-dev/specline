@@ -2,15 +2,22 @@
 import { readFileSync } from 'node:fs';
 import { init } from './init.js';
 import { check } from './check.js';
+import { newCapability } from './new.js';
 import { generatePlan } from './plan.js';
 import { verifySpec } from './verify.js';
 
 const HELP = `specline - minimalist spec-driven development
 
 Usage:
-  specline init [dir]     Scaffold specline/standards and specline/specs
+  specline init [dir] [--setup S] [--specs PATH]
+                          Scaffold specline/ for a setup:
+                            monorepo (default)  backend + frontend + shared rules
+                            specs               a specs-only repo (recommended for two repos)
+                            backend | frontend  a code repo; --specs points it at the specs repo
+  specline new <capability> [dir]
+                          Create specs/<capability>/spec.md from a starter template
   specline check [dir]    Validate the specline/ folder structure and specs
-  specline generate-plan <capability> [dir]
+  specline generate-plan <capability> [dir] [--side backend|frontend] [--standards a,b]
                           Print a planning prompt (standards, project tree, spec) for an agent
                           (alias: plan)
   specline verify-spec <capability> [dir]
@@ -26,19 +33,44 @@ function version() {
   return JSON.parse(readFileSync(pkg, 'utf8')).version;
 }
 
+/** Splits args into value flags (--name value | --name=value) and positional arguments. */
+function parseArgs(args, valueFlags) {
+  const flags = {};
+  const rest = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    const eq = arg.startsWith('--') ? arg.indexOf('=') : -1;
+    const name = arg.startsWith('--') ? (eq > 0 ? arg.slice(2, eq) : arg.slice(2)) : null;
+    if (name && valueFlags.includes(name)) flags[name] = eq > 0 ? arg.slice(eq + 1) : args[++i];
+    else rest.push(arg);
+  }
+  return { flags, rest };
+}
+
 const [command, ...args] = process.argv.slice(2);
 
 switch (command) {
-  case 'init':
-    process.exitCode = init(args[0] ?? '.');
+  case 'init': {
+    const { flags, rest } = parseArgs(args, ['setup', 'specs']);
+    process.exitCode = init(rest[0] ?? '.', flags.setup ?? 'monorepo', { specs: flags.specs });
     break;
+  }
+  case 'new': {
+    process.exitCode = newCapability(args[0], args[1] ?? '.');
+    break;
+  }
   case 'check':
     process.exitCode = check(args[0] ?? '.');
     break;
   case 'generate-plan':
-  case 'plan':
-    process.exitCode = generatePlan(args[0], args[1] ?? '.');
+  case 'plan': {
+    const { flags, rest } = parseArgs(args, ['side', 'standards']);
+    process.exitCode = generatePlan(rest[0], rest[1] ?? '.', {
+      side: flags.side,
+      standards: flags.standards?.split(',').map((s) => s.trim()).filter(Boolean),
+    });
     break;
+  }
   case 'verify-spec':
     process.exitCode = verifySpec(args[0], args[1] ?? '.');
     break;

@@ -1,9 +1,19 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { loadProject } from './project.js';
 import { slug } from './scenarios.js';
-import { isValidStandardName, listStandards } from './standards.js';
+import { listStandards } from './standards.js';
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** True if the spec header still has the retired "Standards:" line. */
+const hasStandardsLine = (text) => {
+  for (const line of text.split(/\r?\n/)) {
+    if (/^##\s/.test(line)) return false;
+    if (/^Standards:/i.test(line)) return true;
+  }
+  return false;
+};
 
 /**
  * Validates one spec.md. Returns an array of { level, message }.
@@ -21,6 +31,10 @@ export function validateSpec(text) {
 
   const lines = text.split(/\r?\n/);
   if (!lines.some((l) => /^# \S/.test(l))) err('missing a "# Title" heading');
+  if (/\bTODO\b/.test(text)) warn('spec still contains TODO placeholders');
+  if (hasStandardsLine(text)) {
+    warn('the "Standards:" line is no longer used: standards are chosen when generating the plan');
+  }
   if (!lines.some((l) => /^## Purpose\s*$/.test(l))) err('missing a "## Purpose" section');
 
   const requirements = [];
@@ -79,56 +93,46 @@ export function validateSpec(text) {
   return issues;
 }
 
-/**
- * Reads the optional "Standards: a, b" line from the header of a spec (before the
- * first "## " heading). Returns an array of standard names, or null if not declared.
- */
-export function parseStandards(text) {
-  for (const line of text.split(/\r?\n/)) {
-    if (/^##\s/.test(line)) break;
-    const m = /^Standards:\s*(.*)$/i.exec(line);
-    if (m) {
-      return m[1]
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-    }
-  }
-  return null;
-}
-
-/** Checks <root>/specline. Returns a process exit code (1 if any error). */
+/** Checks the project at <rootArg>. Returns a process exit code (1 if any error). */
 export function check(rootArg = '.') {
-  const root = resolve(rootArg);
-  const base = join(root, 'specline');
-  let errors = 0;
-  let warnings = 0;
-
-  const report = (level, where, message) => {
-    console.log(`  ${level === 'error' ? 'ERROR' : 'warn '}  ${where}: ${message}`);
-    if (level === 'error') errors++;
-    else warnings++;
-  };
+  const project = loadProject(rootArg);
+  if (project.error) {
+    console.error(project.error);
+    return 1;
+  }
+  const { root, base, specsDir, plansDir, standardsDir, isSpecsRepo, remoteSpecs } = project;
 
   if (!existsSync(base)) {
     console.error(`No specline/ folder in ${root}. Run "specline init" first.`);
     return 1;
   }
 
-  const standards = join(base, 'standards');
-  if (!existsSync(standards)) report('error', 'specline/standards', 'folder is missing');
-  else if (listStandards(standards).length === 0) {
-    report('warning', 'specline/standards', 'no .md files');
-  }
-  const knownStandards = new Set(listStandards(standards).map((s) => s.name));
+  let errors = 0;
+  let warnings = 0;
+  const report = (level, where, message) => {
+    console.log(`  ${level === 'error' ? 'ERROR' : 'warn '}  ${where}: ${message}`);
+    if (level === 'error') errors++;
+    else warnings++;
+  };
 
-  const specs = join(base, 'specs');
+  // A specs-only repo has no standards or plans.
+  if (!isSpecsRepo) {
+    if (!existsSync(standardsDir)) report('error', 'specline/standards', 'folder is missing');
+    else if (listStandards(standardsDir).length === 0) report('warning', 'specline/standards', 'no .md files');
+  }
+
   let capabilities = 0;
-  if (!existsSync(specs)) {
-    report('error', 'specline/specs', 'folder is missing');
+  if (!existsSync(specsDir)) {
+    report(
+      'error',
+      'specs',
+      remoteSpecs
+        ? `specs folder not found: ${specsDir} (check "specs" in specline/config.json)`
+        : 'specline/specs: folder is missing',
+    );
   } else {
-    for (const name of readdirSync(specs).sort()) {
-      const dir = join(specs, name);
+    for (const name of readdirSync(specsDir).sort()) {
+      const dir = join(specsDir, name);
       if (!statSync(dir).isDirectory()) continue;
       capabilities++;
       const where = `specline/specs/${name}`;
@@ -139,26 +143,16 @@ export function check(rootArg = '.') {
       if (!existsSync(specFile)) {
         report('error', where, 'spec.md is missing');
       } else {
-        const text = readFileSync(specFile, 'utf8');
-        for (const issue of validateSpec(text)) {
+        for (const issue of validateSpec(readFileSync(specFile, 'utf8'))) {
           report(issue.level, `${where}/spec.md`, issue.message);
-        }
-        const declared = parseStandards(text);
-        if (declared?.length === 0) report('error', `${where}/spec.md`, 'empty "Standards:" line');
-        for (const name of declared ?? []) {
-          if (!isValidStandardName(name)) {
-            report('error', `${where}/spec.md`, `invalid standard name "${name}" (use e.g. backend/coding)`);
-          } else if (!knownStandards.has(name)) {
-            report('error', `${where}/spec.md`, `unknown standard "${name}" (no specline/standards/${name}.md)`);
-          }
         }
       }
 
-      if (!existsSync(join(dir, 'plan.md'))) {
+      if (!isSpecsRepo && !existsSync(join(plansDir, name, 'plan.md'))) {
         report('warning', where, 'plan.md is missing (generate it before implementing)');
       }
     }
-    if (capabilities === 0) report('warning', 'specline/specs', 'no capabilities yet');
+    if (capabilities === 0) report('warning', 'specs', 'no capabilities yet');
   }
 
   console.log(
