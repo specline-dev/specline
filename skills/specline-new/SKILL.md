@@ -1,0 +1,37 @@
+---
+name: specline-new
+description: Create a new specline spec for a capability. Use when the user wants to write, add or draft a spec, requirements or scenarios for a feature in a project that has a specline/ folder, or says "specline new". Interviews the user, runs "specline new", fills in the spec, and validates it with "specline check". Does not plan or write code.
+---
+
+# Create a specline spec
+
+Turn the user's idea into a complete, valid `specline/specs/<capability>/spec.md`.
+
+**Planning boundary:** this skill writes one spec file and nothing else. Do not generate a plan, write code, or edit other specs. When the spec is done, stop and tell the user the next step is `specline generate-plan <capability>`, run from each code repo that implements it.
+
+## Steps
+
+1. **Check the project.** Confirm a `specline/` folder exists. If it is missing, tell the user to run `specline init` and stop. If `specline/config.json` has a `specs` path, the spec will be created in that specs repo; say so.
+
+2. **Understand the request.** If the user has not said what the capability does, ask. Ask only about things that change the requirements: who uses it, what the observable behavior is, what is out of scope, and error cases. Make a sensible assumption for anything minor and say so.
+
+3. **Choose the name.** Name the durable behavior in kebab-case (`password-reset`, not `add-search-endpoint`). List the existing specs first. If one covers the same behavior, read it and offer to extend it instead of creating a near-duplicate.
+
+4. **Create the file.** Run `specline new <capability>` (add the project directory as the last argument when working on another repo).
+
+5. **Replace every TODO.**
+   - **Purpose:** one or two sentences on what the capability is for.
+   - **Requirements:** one behavior each, phrased with SHALL or MUST. Keep each short; put examples and edge cases in scenarios.
+   - **Scenarios:** each has a WHEN (or GIVEN) and a THEN that a test can check. Include the error and boundary cases, not just the happy path. Scenario names must be unique within a requirement, because they form the test ids.
+   - **Write at the product level.** A spec is independent of repositories: describe what users and clients observe, not which side (backend or frontend) implements it. Do not name classes, libraries, endpoints' implementation or UI components unless they are part of the required behavior. Which repo implements which scenario is decided later, when each repo generates its plan.
+   - Do not add a `Standards:` line; it is no longer used.
+
+6. **Validate.** Run `specline check`. Fix every error and every TODO warning. Do not finish with warnings you could fix.
+
+7. **Report.** Give the path, the requirement count, the scenario count, and any assumptions you made. Tell the user to review the spec, then run `specline generate-plan <capability>` from each code repo.
+
+## Guardrails
+
+- Never overwrite an existing spec; `specline new` refuses, and so should you.
+- Do not invent requirements the user did not ask for. If something seems missing, ask or list it as a question.
+- If the user's request contains several unrelated behaviors, propose splitting them into separate specs.
