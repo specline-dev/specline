@@ -1,11 +1,10 @@
 # Example Capability
-Standards: backend/coding, backend/architecture
 
 ## Purpose
 
 One or two sentences on what this capability is for. Rename this folder to a
-durable system behavior in kebab-case (for example `job-search`) and rewrite the
-spec. Delete the example when you add your own.
+durable system behavior in kebab-case (for example `password-reset`) and rewrite the
+spec, or delete it and use `specline new <capability>`.
 
 ## Requirements
 
