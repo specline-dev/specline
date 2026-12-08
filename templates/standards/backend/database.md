@@ -1,0 +1,5 @@
+# Database Standards
+
+1. **Flyway owns the schema.** Run with `spring.jpa.hibernate.ddl-auto=validate` in every non-test environment, and never `create`, `create-drop` or `update`. Migrations are named `V<version>__<snake_case_description>.sql`, and tables are created in foreign-key dependency order.
+2. **Primary keys use a named sequence.** The field and column are always `id`, with `GenerationType.SEQUENCE` and an explicit `@SequenceGenerator`. The sequence is `<table>_id_seq`, created in the migration with `INCREMENT BY 50` to match Hibernate's default `allocationSize` (do not set `allocationSize` explicitly). The `sequenceName` must match the migration exactly, or Hibernate hands out ids the sequence already assigned.
+3. **Table shape.** Table names are singular snake_case (`job`, `company`; use a reserved word such as `user` with double quotes, not a prefix). Every table has `created_at`, `updated_at`, `created_by` and `updated_by`, and every foreign-key column is indexed. All `@ManyToOne` and `@OneToMany` associations are `FetchType.LAZY`.
