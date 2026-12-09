@@ -1,7 +1,9 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadProject } from './project.js';
 
+const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), '..', 'templates', 'specs', 'spec.md');
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const titleCase = (capability) =>
@@ -10,23 +12,9 @@ const titleCase = (capability) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
 
-/** Builds a starter spec. Every placeholder is marked TODO so `check` can warn about it. */
+/** Builds a starter spec from templates/specs/spec.md. Every placeholder is marked TODO so `check` can warn about it. */
 export function buildSpecTemplate(capability) {
-  return `# ${titleCase(capability)}
-
-## Purpose
-
-TODO: one or two sentences on what this capability is for.
-
-## Requirements
-
-### Requirement: TODO name the first behavior
-The system SHALL TODO state one specific, observable behavior.
-
-#### Scenario: TODO name the main case
-- **WHEN** TODO the trigger
-- **THEN** TODO the observable outcome
-`;
+  return readFileSync(TEMPLATE, 'utf8').replace('{{title}}', titleCase(capability));
 }
 
 /**

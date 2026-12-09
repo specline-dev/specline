@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { SIDES } from './standards.js';
 
 /** First line of a plan.md that still holds the planning prompt instead of a written plan. */
 export const PROMPT_MARKER = '<!-- specline:prompt - this file holds the planning instructions. Replace all of it with the plan. -->';
@@ -32,8 +31,8 @@ export function loadProject(rootArg = '.') {
       return { error: `specline/config.json is not valid JSON: ${e.message}` };
     }
   }
-  if (config.side !== undefined && !SIDES.includes(config.side)) {
-    return { error: `specline/config.json: "side" must be one of ${SIDES.join(', ')}.` };
+  if (config.side !== undefined && (typeof config.side !== 'string' || !config.side)) {
+    return { error: 'specline/config.json: "side" must be a folder name under standards/, e.g. "backend".' };
   }
   if (config.specs !== undefined && typeof config.specs !== 'string') {
     return { error: 'specline/config.json: "specs" must be a path string.' };

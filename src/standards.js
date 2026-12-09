@@ -1,8 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const SIDES = ['backend', 'frontend'];
-
 /** Lists every .md file under <standardsDir>, recursively, as { name, text }. */
 export function listStandards(standardsDir) {
   if (!existsSync(standardsDir)) return [];
@@ -20,21 +18,21 @@ export function listStandards(standardsDir) {
   return found;
 }
 
-/** Sides (backend / frontend) that have at least one standards file. */
+/** Sides (any folder under standards/, e.g. backend, frontend, mobile) that have a standards file. */
 export function sidesPresent(available) {
-  return SIDES.filter((side) => available.some((s) => s.name.startsWith(`${side}/`)));
+  return [...new Set(available.filter((s) => s.name.includes('/')).map((s) => s.name.split('/')[0]))];
 }
 
 /**
- * Chooses the standards for one plan. By default: every file of the given side plus
- * flat files (shared, security, ...). `only` narrows it to named standards, where a
+ * Chooses the standards for one plan. By default: every file of the given side (all sides
+ * if none) plus flat files (shared, security, ...). `only` narrows it to named standards, where a
  * bare name such as "database" resolves to "<side>/database" first, then to a flat file.
  * Returns { standards, unknown }.
  */
 export function selectStandards(available, side, only) {
   if (!only) {
     return {
-      standards: available.filter((s) => !s.name.includes('/') || (side && s.name.startsWith(`${side}/`))),
+      standards: available.filter((s) => !side || !s.name.includes('/') || s.name.startsWith(`${side}/`)),
       unknown: [],
     };
   }
@@ -51,14 +49,16 @@ export function selectStandards(available, side, only) {
 
 /**
  * Picks the side and standards for one command run, from the options, the repo's
- * config and what exists on disk. Returns { side, standards } or { error }.
+ * config and what exists on disk. With several sides and none chosen, every standard is
+ * used (a monorepo plan covers all sides). Returns { side, standards } or { error }.
  */
 export function chooseStandards(project, options = {}) {
   const available = listStandards(project.standardsDir);
   const present = sidesPresent(available);
   const side = options.side ?? project.side ?? (present.length === 1 ? present[0] : null);
-  if (side && !SIDES.includes(side)) return { error: `Unknown side "${side}". Use one of: ${SIDES.join(', ')}.` };
-  if (!side && present.length > 1) return { error: 'Both backend and frontend standards exist. Pass --side backend|frontend.' };
+  if (side && present.length > 0 && !present.includes(side)) {
+    return { error: `Unknown side "${side}". Standards exist for: ${present.join(', ')}.` };
+  }
 
   const only = options.standards?.length ? options.standards : undefined;
   const { standards, unknown } = selectStandards(available, side, only);

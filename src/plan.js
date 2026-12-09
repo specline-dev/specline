@@ -5,6 +5,7 @@ import { PROMPT_MARKER, isPromptStub, loadProject } from './project.js';
 import { scenarioIds } from './scenarios.js';
 import { chooseStandards } from './standards.js';
 import { projectTree } from './tree.js';
+import { findCitations } from './verify.js';
 
 /** Builds the planning prompt. Pure function, so it is easy to test. */
 export function buildPrompt({
@@ -13,6 +14,7 @@ export function buildPrompt({
   standards,
   scenarios = [],
   tree = '',
+  tested = new Map(),
   side = null,
   planPath = `specline/specs/${capability}/plan.md`,
 }) {
@@ -21,6 +23,11 @@ export function buildPrompt({
     .join('\n\n');
   const scenarioBlock = scenarios.map((s) => `- ${s.id}`).join('\n');
   const treeBlock = tree ? `\n<project-tree>\n${tree}\n</project-tree>\n` : '';
+  const anyTested = scenarios.some((s) => tested.has(s.id));
+  const statusLines = scenarios.map(
+    (s) => `- ${s.id}: ${tested.has(s.id) ? `tested in ${tested.get(s.id).join(', ')}` : 'NO TEST YET'}`,
+  );
+  const statusBlock = anyTested ? `\n<test-status>\n${statusLines.join('\n')}\n</test-status>\n` : '';
   const repoPart = side ? `this repository (the ${side} side)` : 'this repository';
 
   return `You are planning the implementation of the capability "${capability}" in ${repoPart}.
@@ -33,7 +40,12 @@ Write the plan to ${planPath}. That file currently holds these instructions: rep
 2. The spec is the source of truth for behavior. It describes the whole product and does not say which repository implements what. Plan only the part that belongs in ${repoPart}, decided from the spec, the standards and the existing code. Do not add behavior the spec does not describe, and do not drop any that belongs here.
 3. Read the existing code before planning. Reuse what exists, and ground each step in real files and names. Do not invent structure the project does not have. The project tree below is a starting point, not a substitute for reading the code.
 4. Order the steps by dependency, each small enough for one pull request.
-5. Tests come first: the first step writes one test per scenario that ${repoPart} implements, before any implementation. Each test must cite its scenario id exactly as \`specline: <id>\` (in a display name, annotation or comment) so "specline verify-spec ${capability}" can find it. The scenario ids are listed below.
+5. Tests come first: the first step writes one test per scenario that ${repoPart} implements, before any implementation. Each test must cite its scenario id exactly as \`specline: <id>\` (in a display name, annotation or comment) so "specline verify-spec ${capability}" can find it. The scenario ids are listed below.${
+    anyTested
+      ? `
+6. Some scenarios already have tests here (see test-status). Do not re-plan work that exists: plan new tests and code only for scenarios marked NO TEST YET, and for tested ones read the cited test and add a step only if it no longer matches the spec's scenario. List the existing tests in the coverage table.`
+      : ''
+  }
 
 ## plan.md format
 
@@ -46,7 +58,7 @@ Write the plan to ${planPath}. That file currently holds these instructions: rep
 <standards>
 ${standardsBlock}
 </standards>
-${treeBlock}
+${treeBlock}${statusBlock}
 <scenario-ids>
 ${scenarioBlock}
 </scenario-ids>
@@ -119,6 +131,7 @@ export function generatePlan(capability, rootArg = '.', options = {}) {
       standards,
       scenarios: scenarioIds(spec, capability),
       tree: projectTree(root),
+      tested: findCitations(root),
       side,
       planPath,
     });
@@ -127,7 +140,7 @@ export function generatePlan(capability, rootArg = '.', options = {}) {
 
 ${prompt}`);
 
-  console.log(`Side: ${side ?? 'none'}. Standards: ${standards.map((s) => s.name).join(', ')}`);
+  console.log(`Side: ${side ?? 'all'}. Standards: ${standards.map((s) => s.name).join(', ')}`);
   console.log(`Wrote ${planPath}`);
   console.log('Next: ask your agent to follow the instructions in that file. It replaces the file with the plan.');
   return 0;
