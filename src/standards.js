@@ -48,3 +48,23 @@ export function selectStandards(available, side, only) {
   }
   return { standards, unknown };
 }
+
+/**
+ * Picks the side and standards for one command run, from the options, the repo's
+ * config and what exists on disk. Returns { side, standards } or { error }.
+ */
+export function chooseStandards(project, options = {}) {
+  const available = listStandards(project.standardsDir);
+  const present = sidesPresent(available);
+  const side = options.side ?? project.side ?? (present.length === 1 ? present[0] : null);
+  if (side && !SIDES.includes(side)) return { error: `Unknown side "${side}". Use one of: ${SIDES.join(', ')}.` };
+  if (!side && present.length > 1) return { error: 'Both backend and frontend standards exist. Pass --side backend|frontend.' };
+
+  const only = options.standards?.length ? options.standards : undefined;
+  const { standards, unknown } = selectStandards(available, side, only);
+  if (unknown.length > 0) return { error: `Unknown standard(s): ${unknown.join(', ')} (see specline/standards/)` };
+  if (standards.length === 0) {
+    return { error: 'Error: no standards found in specline/standards/. Add at least one .md file.' };
+  }
+  return { side, standards };
+}

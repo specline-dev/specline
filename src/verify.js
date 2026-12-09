@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { validateSpec } from './check.js';
-import { loadProject } from './project.js';
+import { isPromptStub, loadProject } from './project.js';
 import { scenarioIds } from './scenarios.js';
 import { IGNORED_DIRS } from './tree.js';
 
@@ -64,63 +64,71 @@ export function compare(scenarios, citations, capability, notHere = new Set()) {
   };
 }
 
+/** Loads the spec, plan and citations and compares them. Returns { error } or the analysis. */
+function analyze(capability, rootArg) {
+  const project = loadProject(rootArg);
+  if (project.error) return { error: project.error };
+  if (project.isSpecsRepo) {
+    return { error: 'This is a specs-only repo. Run verify-spec from a code repo that points at it.' };
+  }
+
+  const specFile = join(project.specsDir, capability, 'spec.md');
+  if (!existsSync(specFile)) return { error: `No spec found at ${specFile}` };
+
+  const spec = readFileSync(specFile, 'utf8');
+  const errors = validateSpec(spec).filter((i) => i.level === 'error');
+  if (errors.length > 0) {
+    return { error: ['Fix the spec first (run "specline check"):', ...errors.map((e) => `  ERROR  ${e.message}`)].join('\n') };
+  }
+
+  const planFile = join(project.plansDir, capability, 'plan.md');
+  const planText = existsSync(planFile) ? readFileSync(planFile, 'utf8') : null;
+  const plan = planText && !isPromptStub(planText) ? planText : null;
+  const scenarios = scenarioIds(spec, capability);
+  const citations = findCitations(project.root);
+  const result = compare(scenarios, citations, capability, plan ? notInThisRepo(plan) : new Set());
+  return { project, spec, plan, scenarios, citations, result };
+}
+
+/** The mechanical report as text: one line per scenario, then orphans and a summary. */
+export function renderReport(capability, { scenarios, citations, result }) {
+  const { covered, missing, notHere, orphans } = result;
+  const out = [];
+  let currentRequirement = null;
+  for (const s of scenarios) {
+    if (s.requirement !== currentRequirement) {
+      currentRequirement = s.requirement;
+      out.push('', s.requirement);
+    }
+    const files = citations.get(s.id);
+    if (files) out.push(`  ok       ${s.scenario}  (${files.join(', ')})`);
+    else if (notHere.some((n) => n.id === s.id)) out.push(`  n/a      ${s.scenario}  (not in this repo, per plan.md)`);
+    else out.push(`  MISSING  ${s.scenario}`, `           cite: specline: ${s.id}`);
+  }
+  for (const id of orphans) {
+    out.push('', `  ORPHAN   ${id}  (cited in ${citations.get(id).join(', ')}, but no such scenario)`);
+  }
+  const applicableCount = scenarios.length - notHere.length;
+  out.push(
+    '',
+    `${capability}: ${covered.length}/${applicableCount} applicable scenarios have tests, ${missing.length} missing, ${orphans.length} orphaned` +
+      (notHere.length > 0 ? `, ${notHere.length} not in this repo.` : '.'),
+  );
+  return out.join('\n');
+}
+
 /** Reports which scenarios have tests. Returns 1 if any is missing or any citation is orphaned. */
 export function verifySpec(capability, rootArg = '.') {
   if (!capability) {
     console.error('Usage: specline verify-spec <capability> [dir]');
     return 1;
   }
-
-  const project = loadProject(rootArg);
-  if (project.error) {
-    console.error(project.error);
-    return 1;
-  }
-  if (project.isSpecsRepo) {
-    console.error('This is a specs-only repo. Run verify-spec from a code repo that points at it.');
+  const found = analyze(capability, rootArg);
+  if (found.error) {
+    console.error(found.error);
     return 1;
   }
 
-  const specFile = join(project.specsDir, capability, 'spec.md');
-  if (!existsSync(specFile)) {
-    console.error(`No spec found at ${specFile}`);
-    return 1;
-  }
-
-  const spec = readFileSync(specFile, 'utf8');
-  const errors = validateSpec(spec).filter((i) => i.level === 'error');
-  if (errors.length > 0) {
-    console.error(`Fix the spec first (run "specline check"):`);
-    for (const e of errors) console.error(`  ERROR  ${e.message}`);
-    return 1;
-  }
-
-  const planFile = join(project.plansDir, capability, 'plan.md');
-  const excluded = existsSync(planFile) ? notInThisRepo(readFileSync(planFile, 'utf8')) : new Set();
-
-  const scenarios = scenarioIds(spec, capability);
-  const citations = findCitations(project.root);
-  const { covered, missing, notHere, orphans } = compare(scenarios, citations, capability, excluded);
-
-  let currentRequirement = null;
-  for (const s of scenarios) {
-    if (s.requirement !== currentRequirement) {
-      currentRequirement = s.requirement;
-      console.log(`\n${s.requirement}`);
-    }
-    const files = citations.get(s.id);
-    if (files) console.log(`  ok       ${s.scenario}  (${files.join(', ')})`);
-    else if (notHere.some((n) => n.id === s.id)) console.log(`  n/a      ${s.scenario}  (not in this repo, per plan.md)`);
-    else console.log(`  MISSING  ${s.scenario}\n           cite: specline: ${s.id}`);
-  }
-  for (const id of orphans) {
-    console.log(`\n  ORPHAN   ${id}  (cited in ${citations.get(id).join(', ')}, but no such scenario)`);
-  }
-
-  const applicableCount = scenarios.length - notHere.length;
-  console.log(
-    `\n${capability}: ${covered.length}/${applicableCount} applicable scenarios have tests, ${missing.length} missing, ${orphans.length} orphaned` +
-      (notHere.length > 0 ? `, ${notHere.length} not in this repo.` : '.'),
-  );
-  return missing.length > 0 || orphans.length > 0 ? 1 : 0;
+  console.log(renderReport(capability, found));
+  return found.result.missing.length > 0 || found.result.orphans.length > 0 ? 1 : 0;
 }

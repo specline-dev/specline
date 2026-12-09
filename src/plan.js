@@ -1,9 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { validateSpec } from './check.js';
-import { loadProject } from './project.js';
+import { PROMPT_MARKER, isPromptStub, loadProject } from './project.js';
 import { scenarioIds } from './scenarios.js';
-import { SIDES, listStandards, selectStandards, sidesPresent } from './standards.js';
+import { chooseStandards } from './standards.js';
 import { projectTree } from './tree.js';
 
 /** Builds the planning prompt. Pure function, so it is easy to test. */
@@ -25,7 +25,7 @@ export function buildPrompt({
 
   return `You are planning the implementation of the capability "${capability}" in ${repoPart}.
 
-Write the plan to ${planPath} (create the folders if needed). Do not write or change any code in this step.
+Write the plan to ${planPath}. That file currently holds these instructions: replace all of its contents with the plan. Do not write or change any code in this step.
 
 ## Rules
 
@@ -58,12 +58,14 @@ ${spec.trim()}
 }
 
 /**
- * Prints the planning prompt to stdout. Returns a process exit code.
- * options.side overrides the repo's side; options.standards narrows the standards.
+ * Writes the planning prompt to <plans>/<capability>/plan.md for the agent to replace
+ * with the plan. Refuses to overwrite a plan that was already written unless
+ * options.force. options.side overrides the repo's side; options.standards narrows the
+ * standards. Returns a process exit code.
  */
 export function generatePlan(capability, rootArg = '.', options = {}) {
   if (!capability) {
-    console.error('Usage: specline generate-plan <capability> [dir] [--side backend|frontend] [--standards a,b]');
+    console.error('Usage: specline generate-plan <capability> [dir] [--side backend|frontend] [--standards a,b] [--force]');
     return 1;
   }
 
@@ -72,7 +74,7 @@ export function generatePlan(capability, rootArg = '.', options = {}) {
     console.error(project.error);
     return 1;
   }
-  const { root, specsDir, plansDir, standardsDir, isSpecsRepo } = project;
+  const { root, specsDir, plansDir, isSpecsRepo } = project;
   if (isSpecsRepo) {
     console.error('This is a specs-only repo. Run generate-plan from a code repo that points at it.');
     return 1;
@@ -92,28 +94,12 @@ export function generatePlan(capability, rootArg = '.', options = {}) {
     return 1;
   }
 
-  const available = listStandards(standardsDir);
-  const present = sidesPresent(available);
-  const side = options.side ?? project.side ?? (present.length === 1 ? present[0] : null);
-  if (side && !SIDES.includes(side)) {
-    console.error(`Unknown side "${side}". Use one of: ${SIDES.join(', ')}.`);
+  const chosen = chooseStandards(project, options);
+  if (chosen.error) {
+    console.error(chosen.error);
     return 1;
   }
-  if (!side && present.length > 1) {
-    console.error('Both backend and frontend standards exist. Pass --side backend|frontend.');
-    return 1;
-  }
-
-  const only = options.standards?.length ? options.standards : undefined;
-  const { standards, unknown } = selectStandards(available, side, only);
-  if (unknown.length > 0) {
-    console.error(`Unknown standard(s): ${unknown.join(', ')} (see specline/standards/)`);
-    return 1;
-  }
-  if (standards.length === 0) {
-    console.error('Error: no standards found in specline/standards/. A plan must follow them, so add at least one .md file.');
-    return 1;
-  }
+  const { side, standards } = chosen;
 
   // Relative when planning the current project; absolute when another repo's path was
   // passed, so an agent running elsewhere writes the plan into the right place.
@@ -121,8 +107,12 @@ export function generatePlan(capability, rootArg = '.', options = {}) {
   const planPath =
     root === resolve('.') ? `specline/specs/${capability}/plan.md` : planFile.replaceAll('\\', '/');
 
-  console.error(`Side: ${side ?? 'none'}. Including standards: ${standards.map((s) => s.name).join(', ')}`);
-  process.stdout.write(
+  if (existsSync(planFile) && !options.force && !isPromptStub(readFileSync(planFile, 'utf8'))) {
+    console.error(`${planFile} already holds a plan. Pass --force to replace it with a fresh planning prompt.`);
+    return 1;
+  }
+
+  const prompt =
     buildPrompt({
       capability,
       spec,
@@ -131,7 +121,14 @@ export function generatePlan(capability, rootArg = '.', options = {}) {
       tree: projectTree(root),
       side,
       planPath,
-    }),
-  );
+    });
+  mkdirSync(dirname(planFile), { recursive: true });
+  writeFileSync(planFile, `${PROMPT_MARKER}
+
+${prompt}`);
+
+  console.log(`Side: ${side ?? 'none'}. Standards: ${standards.map((s) => s.name).join(', ')}`);
+  console.log(`Wrote ${planPath}`);
+  console.log('Next: ask your agent to follow the instructions in that file. It replaces the file with the plan.');
   return 0;
 }

@@ -2,7 +2,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const TEMPLATES = join(dirname(fileURLToPath(import.meta.url)), '..', 'templates');
+const PACKAGE = join(dirname(fileURLToPath(import.meta.url)), '..');
+const TEMPLATES = join(PACKAGE, 'templates');
+const SKILLS = join(PACKAGE, 'skills');
 
 /**
  * monorepo:  one specline/ for backend and frontend, plus shared cross-cutting rules.
@@ -10,10 +12,10 @@ const TEMPLATES = join(dirname(fileURLToPath(import.meta.url)), '..', 'templates
  * specs:     a specs-only repo (recommended for a two-repo project): no standards.
  */
 export const SETUPS = {
-  monorepo: { skip: [], config: null },
-  backend: { skip: ['standards/frontend/', 'standards/shared.md'], config: { side: 'backend' } },
-  frontend: { skip: ['standards/backend/', 'standards/shared.md'], config: { side: 'frontend' } },
-  specs: { skip: ['standards/', 'specs/example-capability/plan.md'], config: { role: 'specs' } },
+  monorepo: { skip: [], config: null, skills: ['specline-new', 'specline-plan', 'specline-verify'] },
+  backend: { skip: ['standards/frontend/', 'standards/shared.md'], config: { side: 'backend' }, skills: ['specline-new', 'specline-plan', 'specline-verify'] },
+  frontend: { skip: ['standards/backend/', 'standards/shared.md'], config: { side: 'frontend' }, skills: ['specline-new', 'specline-plan', 'specline-verify'] },
+  specs: { skip: ['standards/'], config: { role: 'specs' }, skills: ['specline-new'] },
 };
 
 function* walk(dir) {
@@ -27,7 +29,8 @@ function* walk(dir) {
 /**
  * Copies templates/ into <root>/specline/ for the chosen setup. Never overwrites
  * existing files. `options.specs` (backend/frontend only) points this repo at a
- * separate specs repo, so no local specs are scaffolded. Returns a process exit code.
+ * separate specs repo, so no local specs are scaffolded. Also installs the Claude Code
+ * skills into .claude/skills/ (not for options.skills === false). Returns a process exit code.
  */
 export function init(rootArg = '.', setup = 'monorepo', options = {}) {
   const definition = SETUPS[setup];
@@ -53,16 +56,16 @@ export function init(rootArg = '.', setup = 'monorepo', options = {}) {
   let skipped = 0;
   console.log(`Setup: ${setup}\n`);
 
-  const write = (rel, content) => {
-    const dest = join(target, rel);
+  const write = (rel, content, base = target, label = `specline/${rel}`) => {
+    const dest = join(base, rel);
     if (existsSync(dest)) {
-      console.log(`  skip    specline/${rel} (exists)`);
+      console.log(`  skip    ${label} (exists)`);
       skipped++;
       return;
     }
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, content);
-    console.log(`  create  specline/${rel}`);
+    console.log(`  create  ${label}`);
     created++;
   };
 
@@ -72,6 +75,13 @@ export function init(rootArg = '.', setup = 'monorepo', options = {}) {
     write(rel, readFileSync(file));
   }
   if (config) write('config.json', `${JSON.stringify(config, null, 2)}\n`);
+
+  if (options.skills !== false) {
+    for (const name of definition.skills) {
+      const rel = `${name}/SKILL.md`;
+      write(rel, readFileSync(join(SKILLS, rel)), join(root, '.claude', 'skills'), `.claude/skills/${rel}`);
+    }
+  }
 
   console.log(`\nDone: ${created} created, ${skipped} skipped.`);
   if (options.specs && !existsSync(resolve(root, options.specs))) {

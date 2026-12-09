@@ -9,16 +9,16 @@ import { verifySpec } from './verify.js';
 const HELP = `specline - minimalist spec-driven development
 
 Usage:
-  specline init [dir] [--setup S] [--specs PATH]
-                          Scaffold specline/ for a setup:
+  specline init [dir] [--setup S] [--specs PATH] [--no-skills]
+                          Scaffold specline/ for a setup and install the Claude Code skills:
                             monorepo (default)  backend + frontend + shared rules
                             specs               a specs-only repo (recommended for two repos)
                             backend | frontend  a code repo; --specs points it at the specs repo
   specline new <capability> [dir]
                           Create specs/<capability>/spec.md from a starter template
   specline check [dir]    Validate the specline/ folder structure and specs
-  specline generate-plan <capability> [dir] [--side backend|frontend] [--standards a,b]
-                          Print a planning prompt (standards, project tree, spec) for an agent
+  specline generate-plan <capability> [dir] [--side backend|frontend] [--standards a,b] [--force]
+                          Write the planning prompt (standards, project tree, spec) to plan.md for an agent
                           (alias: plan)
   specline verify-spec <capability> [dir]
                           Check that every spec scenario is cited by a test
@@ -33,8 +33,11 @@ function version() {
   return JSON.parse(readFileSync(pkg, 'utf8')).version;
 }
 
-/** Splits args into value flags (--name value | --name=value) and positional arguments. */
-function parseArgs(args, valueFlags) {
+/**
+ * Splits args into value flags (--name value | --name=value), boolean flags (--name)
+ * and positional arguments.
+ */
+function parseArgs(args, valueFlags, boolFlags = []) {
   const flags = {};
   const rest = [];
   for (let i = 0; i < args.length; i++) {
@@ -42,6 +45,7 @@ function parseArgs(args, valueFlags) {
     const eq = arg.startsWith('--') ? arg.indexOf('=') : -1;
     const name = arg.startsWith('--') ? (eq > 0 ? arg.slice(2, eq) : arg.slice(2)) : null;
     if (name && valueFlags.includes(name)) flags[name] = eq > 0 ? arg.slice(eq + 1) : args[++i];
+    else if (name && boolFlags.includes(name)) flags[name] = true;
     else rest.push(arg);
   }
   return { flags, rest };
@@ -51,8 +55,11 @@ const [command, ...args] = process.argv.slice(2);
 
 switch (command) {
   case 'init': {
-    const { flags, rest } = parseArgs(args, ['setup', 'specs']);
-    process.exitCode = init(rest[0] ?? '.', flags.setup ?? 'monorepo', { specs: flags.specs });
+    const { flags, rest } = parseArgs(args, ['setup', 'specs'], ['no-skills']);
+    process.exitCode = init(rest[0] ?? '.', flags.setup ?? 'monorepo', {
+      specs: flags.specs,
+      skills: !flags['no-skills'],
+    });
     break;
   }
   case 'new': {
@@ -64,9 +71,10 @@ switch (command) {
     break;
   case 'generate-plan':
   case 'plan': {
-    const { flags, rest } = parseArgs(args, ['side', 'standards']);
+    const { flags, rest } = parseArgs(args, ['side', 'standards'], ['force']);
     process.exitCode = generatePlan(rest[0], rest[1] ?? '.', {
       side: flags.side,
+      force: flags.force,
       standards: flags.standards?.split(',').map((s) => s.trim()).filter(Boolean),
     });
     break;

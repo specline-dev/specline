@@ -52,7 +52,7 @@ export function newCapability(capability, rootArg = '.') {
     console.error(`No specline/ folder in ${project.root}. Run "specline init" first.`);
     return 1;
   }
-  if (project.remoteSpecs && !existsSync(project.specsDir)) {
+  if (project.usesSpecsRepo && !existsSync(project.specsDir)) {
     console.error(`specs folder not found: ${project.specsDir} (check "specs" in specline/config.json)`);
     return 1;
   }

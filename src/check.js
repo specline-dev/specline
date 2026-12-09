@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadProject } from './project.js';
+import { isPromptStub, loadProject } from './project.js';
 import { slug } from './scenarios.js';
 import { listStandards } from './standards.js';
 
@@ -100,7 +100,7 @@ export function check(rootArg = '.') {
     console.error(project.error);
     return 1;
   }
-  const { root, base, specsDir, plansDir, standardsDir, isSpecsRepo, remoteSpecs } = project;
+  const { root, base, specsDir, plansDir, standardsDir, isSpecsRepo, usesSpecsRepo } = project;
 
   if (!existsSync(base)) {
     console.error(`No specline/ folder in ${root}. Run "specline init" first.`);
@@ -126,7 +126,7 @@ export function check(rootArg = '.') {
     report(
       'error',
       'specs',
-      remoteSpecs
+      usesSpecsRepo
         ? `specs folder not found: ${specsDir} (check "specs" in specline/config.json)`
         : 'specline/specs: folder is missing',
     );
@@ -148,8 +148,13 @@ export function check(rootArg = '.') {
         }
       }
 
-      if (!isSpecsRepo && !existsSync(join(plansDir, name, 'plan.md'))) {
-        report('warning', where, 'plan.md is missing (generate it before implementing)');
+      if (!isSpecsRepo) {
+        const planFile = join(plansDir, name, 'plan.md');
+        if (!existsSync(planFile)) {
+          report('warning', where, 'plan.md is missing (generate it before implementing)');
+        } else if (isPromptStub(readFileSync(planFile, 'utf8'))) {
+          report('warning', where, 'plan.md still holds the planning prompt (have your agent write the plan)');
+        }
       }
     }
     if (capabilities === 0) report('warning', 'specs', 'no capabilities yet');
