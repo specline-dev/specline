@@ -1,0 +1,45 @@
+---
+name: specline-verify
+description: Verify that the implementation matches a specline spec. Use when the user wants to check, verify or review that a capability is implemented correctly and tested, before merging, or says "specline verify". Runs "specline verify-spec", then judges the tests and code against the spec and the standards. Reports only; does not change code.
+---
+
+# Verify a capability against its spec
+
+Judge whether this repository really implements the capability's spec: every scenario tested meaningfully, the code correct, the tests passing, the standards followed.
+
+**Boundary:** report only. Do not edit code, tests, the spec or the plan. If the user wants the problems fixed, list them and let them ask.
+
+## Steps
+
+1. **Pick the capability.** Use the one the user named, or list the folders under the specs directory and ask. Confirm a `specline/` folder exists; if not, tell the user to run `specline init` and stop. Verification runs from a code repo, not from a specs-only repo (`"role": "specs"` in `specline/config.json`).
+
+2. **Get the facts.** Run `specline verify-spec <capability>` (add the project directory as the last argument for another repo). It lists every scenario as `ok` (with the test files that cite it), `MISSING`, or `n/a` (not in this repo, per `plan.md`), and flags `ORPHAN` citations. Exit code 1 only means something is missing; the output is still the facts. If it fails with a message instead (no spec, invalid spec), show the message and stop.
+
+3. **Read the inputs.**
+   - The spec: `specline/specs/<capability>/spec.md`, in the specs repo when `specline/config.json` has a `specs` path (relative to this repo's root).
+   - The plan: `specline/specs/<capability>/plan.md` in this repo, if it exists. If it still holds the planning prompt instead of a plan, say so and carry on without it.
+   - The standards for this repo: the files in `specline/standards/<side>/` (the side is in `config.json`) plus any flat files such as `shared.md`. In a monorepo with both sides, ask which side.
+
+4. **Judge.**
+   - **Scenarios.** For each `ok` scenario, read the cited test and the code it exercises, then decide:
+     - *verified*: the test sets up the WHEN/GIVEN, asserts the THEN, and the code delivers it
+     - *weak test*: it cites the scenario but does not really assert the outcome (empty body, wrong assertion, the behavior mocked away)
+     - *diverges*: the code does something different from the scenario or its requirement
+
+     Treat `MISSING` scenarios as failures and say which test and code are needed. Skip `n/a` scenarios. Report `ORPHAN` citations.
+   - **Requirements.** Where a requirement's SHALL statement says more than its scenarios do, check the code for that too. Report behavior the spec does not describe only if it contradicts the spec.
+   - **Tests.** Run this repository's test suite (find the command in the build files) and report failures. If you cannot run it, say "tests not run" and why.
+   - **Standards.** Review the files this capability added or changed (use `plan.md` and git) against the standards. Report real violations only, each with the rule it breaks. Check that every item under Deviations in `plan.md` was a deliberate decision.
+
+5. **Report.**
+   - A table with one row each for Scenarios (for example "5/6 verified"), Tests (passed, failed or not run) and Standards (clean or N violations).
+   - Then three lists, each item with `file:line`, what is wrong and the specific fix:
+     - **Must fix:** missing or diverging scenarios, failing tests
+     - **Should fix:** weak tests, standards violations
+     - **Suggestions:** anything minor
+   - Finish with one line. Say "Ready" only if every applicable scenario is verified, the tests passed and there is nothing under Must fix. Otherwise say what blocks it, and name every check you could not perform. Never claim a check you skipped.
+
+## Guardrails
+
+- Check only what is above. Do not add dimensions of your own, such as task completion or design review: specline has neither.
+- When unsure, choose the lower severity. Do not nitpick style.
