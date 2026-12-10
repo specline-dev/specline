@@ -1,0 +1,52 @@
+# Spec format
+
+A spec lives at `specline/specs/<capability>/spec.md`. Name the capability for a durable behavior in kebab-case (`password-reset`, not `add-search-endpoint`).
+
+```markdown
+# Password Reset
+
+## Purpose
+
+Lets a user who forgot their password regain access to their account.
+
+## Requirements
+
+### Requirement: Link expiry
+The system SHALL reject a password reset link that is older than 30 minutes.
+
+#### Scenario: Expired link rejected
+- **GIVEN** a reset link issued 31 minutes ago
+- **WHEN** the user submits a new password with that link
+- **THEN** the password is not changed and the user is told the link has expired
+
+#### Scenario: Fresh link accepted
+- **GIVEN** a reset link issued 5 minutes ago
+- **WHEN** the user submits a new password with that link
+- **THEN** the password is changed
+
+### Requirement: Single use
+The system SHALL invalidate a reset link after it has been used once.
+
+#### Scenario: Reused link rejected
+- **GIVEN** a reset link that was already used to change the password
+- **WHEN** the user submits another new password with that link
+- **THEN** the password is not changed
+```
+
+The same example lives in `templates/specs/example.md`, and `specline new` starts from `templates/specs/spec.md`. Neither is copied into your project by `init`.
+
+Write specs at the level of the product, not a repository. A spec needs no `Standards:` line; that header is no longer used, and `check` warns if one is left over.
+
+## What `specline check` verifies
+
+- each capability folder is kebab-case and has a `spec.md`
+- each spec has a title, a `## Purpose`, and at least one requirement
+- each requirement uses SHALL or MUST and has at least one scenario
+- each scenario has a THEN step, and scenario names are unique within a requirement (they form the scenario ids)
+- a code repo has a standards folder, and a repo that points at a specs repo can find it
+
+Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, a missing `plan.md`, an empty `standards/` folder, and a leftover `Standards:` line.
+
+## Scenario ids
+
+Every scenario has an id, `<capability>/<requirement>/<scenario>`, with each part lowercased and hyphenated. For the example above: `password-reset/link-expiry/expired-link-rejected`. Tests cite it; see [Commands](commands.md#verify).
