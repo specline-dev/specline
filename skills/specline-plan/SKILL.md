@@ -1,6 +1,6 @@
 ---
 name: specline-plan
-description: Plan the implementation of a specline spec in this repository. Use when the user wants to plan, break down or start implementing a capability, or says "specline plan" or "generate plan". Runs "specline generate-plan", then follows the prompt it writes to produce plan.md. Plans only; does not write code.
+description: Plan the implementation of a specline spec in this repository. Use when the user wants to plan, break down or start implementing a capability, or says "specline plan" or "generate plan". Runs "specline plan", then follows the prompt it writes to produce plan.md. Plans only; does not write code.
 ---
 
 # Plan a capability
@@ -13,7 +13,7 @@ Turn a spec into an implementation plan for this repository that follows its sta
 
 1. **Pick the capability.** Use the one the user named, or list the specs and ask. Confirm a `specline/` folder exists; if not, tell the user to run `specline init` and stop. Planning runs from a code repo, not from a specs-only repo (`"role": "specs"` in `specline/config.json`).
 
-2. **Generate the prompt.** Run `specline generate-plan <capability>`. Add the project directory as the last argument for another repo, `--side backend|frontend` in a monorepo with both sides, and `--standards a,b` only if the user asks to narrow the standards.
+2. **Generate the prompt.** Run `specline plan <capability>`. Add the project directory as the last argument for another repo, `--side <name>` to plan one side of a monorepo (the default plans all sides), and `--standards a,b` only if the user asks to narrow the standards.
    - If it fails, show its message and stop. Fix a broken spec with the user first (`specline check`).
    - If it says `plan.md` already holds a plan, ask the user whether to replace it. Re-run with `--force` only if they say yes.
 

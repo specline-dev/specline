@@ -19,9 +19,9 @@ Usage:
   specline check [dir]    Validate the specline/ folder structure and specs
   specline plan <capability> [dir] [--side S] [--standards a,b] [--force]
                           Write the planning prompt (standards, project tree, spec, test status) to plan.md
-                          for your agent (alias: generate-plan)
+                          for your agent
   specline verify <capability> [dir]
-                          Check that every spec scenario is cited by a test (alias: verify-spec)
+                          Check that every spec scenario is cited by a test
   specline <command> --help
                           Show a command's usage
   specline --help         Show this help
@@ -42,7 +42,6 @@ const COMMANDS = {
   plan: { values: ['side', 'standards'], bools: ['force'], usage: 'plan <capability> [dir] [--side S] [--standards a,b] [--force]' },
   verify: { usage: 'verify <capability> [dir]' },
 };
-const ALIASES = { 'generate-plan': 'plan', 'verify-spec': 'verify' };
 
 /**
  * Splits args into value flags (--name value | --name=value), boolean flags (--name)
@@ -69,15 +68,14 @@ function parseArgs(args, { values = [], bools = [] }) {
   return { flags, rest };
 }
 
-const [rawCommand, ...args] = process.argv.slice(2);
-const command = ALIASES[rawCommand] ?? rawCommand;
+const [command, ...args] = process.argv.slice(2);
 
 if (command === undefined || command === '--help' || command === '-h') {
   console.log(HELP);
 } else if (command === '--version' || command === '-v') {
   console.log(version());
 } else if (!COMMANDS[command]) {
-  console.error(`Unknown command: ${rawCommand}
+  console.error(`Unknown command: ${command}
 `);
   console.error(HELP);
   process.exitCode = 1;

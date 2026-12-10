@@ -7,7 +7,7 @@ description: Create a new specline spec for a capability. Use when the user want
 
 Turn the user's idea into a complete, valid `specline/specs/<capability>/spec.md`.
 
-**Planning boundary:** this skill writes one spec file and nothing else. Do not generate a plan, write code, or edit other specs. When the spec is done, stop and tell the user the next step is `specline generate-plan <capability>`, run from each code repo that implements it.
+**Planning boundary:** this skill writes one spec file and nothing else. Do not generate a plan, write code, or edit other specs. When the spec is done, stop and tell the user the next step is `specline plan <capability>`, run from each code repo that implements it.
 
 ## Steps
 
@@ -28,7 +28,7 @@ Turn the user's idea into a complete, valid `specline/specs/<capability>/spec.md
 
 6. **Validate.** Run `specline check`. Fix every error and every TODO warning. Do not finish with warnings you could fix.
 
-7. **Report.** Give the path, the requirement count, the scenario count, and any assumptions you made. Tell the user to review the spec, then run `specline generate-plan <capability>` from each code repo.
+7. **Report.** Give the path, the requirement count, the scenario count, and any assumptions you made. Tell the user to review the spec, then run `specline plan <capability>` from each code repo.
 
 ## Guardrails
 

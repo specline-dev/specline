@@ -69,7 +69,7 @@ function analyze(capability, rootArg) {
   const project = loadProject(rootArg);
   if (project.error) return { error: project.error };
   if (project.isSpecsRepo) {
-    return { error: 'This is a specs-only repo. Run verify-spec from a code repo that points at it.' };
+    return { error: 'This is a specs-only repo. Run verify from a code repo that points at it.' };
   }
 
   const specFile = join(project.specsDir, capability, 'spec.md');
@@ -120,7 +120,7 @@ export function renderReport(capability, { scenarios, citations, result }) {
 /** Reports which scenarios have tests. Returns 1 if any is missing or any citation is orphaned. */
 export function verifySpec(capability, rootArg = '.') {
   if (!capability) {
-    console.error('Usage: specline verify-spec <capability> [dir]');
+    console.error('Usage: specline verify <capability> [dir]');
     return 1;
   }
   const found = analyze(capability, rootArg);
