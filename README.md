@@ -68,6 +68,10 @@ npm test                          # node --test, no dependencies
 node src/cli.js init some-dir     # try the CLI from source
 ```
 
+## Acknowledgements
+
+The spec format is inspired by [OpenSpec](https://github.com/Fission-AI/OpenSpec), and builds on RFC 2119 requirement wording and Gherkin-style scenarios.
+
 ## License
 
 MIT

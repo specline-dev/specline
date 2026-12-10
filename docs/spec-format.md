@@ -37,6 +37,8 @@ The same example lives in `templates/specs/example.md`, and `specline new` start
 
 Write specs at the level of the product, not a repository. A spec needs no `Standards:` line; that header is no longer used, and `check` warns if one is left over.
 
+The format is inspired by OpenSpec. It uses RFC 2119 wording (SHALL, MUST) for requirements and Given/When/Then for scenarios.
+
 ## What `specline check` verifies
 
 - each capability folder is kebab-case and has a `spec.md`
