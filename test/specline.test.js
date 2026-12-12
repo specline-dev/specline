@@ -489,3 +489,61 @@ test('a committed file is dated by its commit, not by its modified time', () => 
   writeFileSync(file, 'two'); // local change: dated by its modified time
   assert.ok(lastChanged(file) > Date.UTC(2021, 0, 1));
 });
+
+// ---- weak tests and json -------------------------------------------------
+
+/** A planned repo whose one test file has the given body, citing both scenarios. */
+const repoWithTest = async (body) => {
+  const code = await plannedRepo();
+  mkdirSync(join(code, 'src/test'), { recursive: true });
+  writeFileSync(join(code, 'src/test/ResetTest.java'), body);
+  return code;
+};
+
+const BOTH = '// specline: password-reset/link-expiry/expired-link-rejected\n// specline: password-reset/link-expiry/fresh-link-accepted\n';
+
+test('check warns about a cited test with no assertion near the citation, without failing', async () => {
+  const code = await repoWithTest(`${BOTH}@Test void both() {}\n`);
+  const result = await capture(() => check(code));
+  assert.equal(result.code, 0);
+  assert.match(result.out, /expired-link-rejected is cited in .*but no assertion was found/);
+  assert.match(result.out, /fresh-link-accepted is cited in .*but no assertion was found/);
+});
+
+test('check accepts a test that asserts, and one test citing two scenarios', async () => {
+  const code = await repoWithTest(`${BOTH}@Test void both() { assertEquals(1, 1); }\n`);
+  assert.doesNotMatch((await capture(() => check(code))).out, /no assertion/);
+});
+
+test('an assertion belonging to the next test does not rescue an empty one', () => {
+  const dir = tmp();
+  const body = '// specline: a-b/c-d/e-f\nvoid empty() {}\n\n\n\n\n\n// specline: a-b/c-d/g-h\nvoid real() { assertTrue(true); }\n';
+  writeFileSync(join(dir, 'T.java'), body);
+  const weak = new Set();
+  findCitations(dir, weak);
+  assert.deepEqual([...weak], ['a-b/c-d/e-f']);
+});
+
+test('check --json prints the result as JSON, and errors as JSON too', async () => {
+  const code = await repoWithTest('// specline: password-reset/link-expiry/expired-link-rejected\n@Test void a() { assertTrue(true); }\n');
+  const result = await capture(() => check(code, { json: true }));
+  assert.equal(result.code, 1);
+  const data = JSON.parse(result.out);
+  assert.equal(data.errors, 1);
+  assert.equal(data.capabilities, 2); // password-reset and the example capability
+  assert.deepEqual(data.scenarios.map((s) => s.status).sort(), ['missing', 'ok']);
+  const error = data.issues.find((i) => i.level === 'error');
+  assert.match(error.message, /Fresh link accepted/);
+
+  const none = await capture(() => check(tmp(), { json: true }));
+  assert.equal(none.code, 1);
+  assert.match(JSON.parse(none.out).error, /specline init/);
+});
+
+test('cli: check --json writes only JSON to stdout', async () => {
+  const dir = tmp();
+  await quiet(() => init(dir, 'backend'));
+  const run = cli('check', dir, '--json');
+  assert.equal(run.status, 0);
+  assert.equal(JSON.parse(run.stdout).errors, 0);
+});

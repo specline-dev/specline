@@ -50,7 +50,7 @@ Edit the spec in place so it says only what is true now. Do not keep old version
 - a code repo has a standards folder, and a repo that points at a specs repo can find it
 - for a capability with a written `plan.md`, every scenario is cited by a test, and no test cites a scenario that no longer exists (see [Commands](commands.md#check))
 
-Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, no `plan.md` yet, an empty `standards/` folder, a leftover `Standards:` line, and a `spec.md` newer than its `plan.md`.
+Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, no `plan.md` yet, an empty `standards/` folder, a leftover `Standards:` line, a `spec.md` newer than its `plan.md`, and a cited test with no assertion near the citation.
 
 ## Scenario ids
 

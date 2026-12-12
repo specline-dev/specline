@@ -11,8 +11,10 @@ Usage:
                             monorepo (default)  backend + frontend + shared rules
                             specs               a specs-only repo (recommended for two repos)
                             backend | frontend  a code repo; --specs points it at the specs repo
-  specline check [dir]    Validate the specs and standards folders. For each capability with a plan.md,
-                          also check that every scenario is cited by a test ("specline: <id>")
+  specline check [dir] [--json]
+                          Validate the specs and standards folders. For each capability with a plan.md,
+                          also check that every scenario is cited by a test ("specline: <id>").
+                          --json prints the result as JSON for CI and tools
   specline <command> --help
                           Show a command's usage
   specline --help         Show this help
@@ -28,7 +30,7 @@ function version() {
 
 const COMMANDS = {
   init: { values: ['setup', 'specs'], bools: ['no-skills'], usage: 'init [dir] [--setup S] [--specs PATH] [--no-skills]' },
-  check: { usage: 'check [dir]' },
+  check: { bools: ['json'], usage: 'check [dir] [--json]' },
 };
 
 /**
@@ -85,7 +87,7 @@ Usage: specline ${COMMANDS[command].usage}`);
         });
         break;
       case 'check':
-        process.exitCode = check(rest[0] ?? '.');
+        process.exitCode = check(rest[0] ?? '.', { json: Boolean(flags.json) });
         break;
     }
   }

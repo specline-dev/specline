@@ -95,35 +95,44 @@ export function validateSpec(text) {
   return issues;
 }
 
-/** One line per scenario: ok (with the tests that cite it) or n/a (not in this repo, per plan.md). Missing ones are reported as errors. */
-function testLines(scenarios, citations, { notHere }) {
-  const lines = [];
+/** One result per scenario: ok (with the tests that cite it) or n/a (not in this repo, per plan.md). Missing ones are reported as errors. */
+function scenarioResults(scenarios, citations, { notHere }) {
+  const results = [];
   for (const s of scenarios) {
     const files = citations.get(s.id);
-    if (files) lines.push(`  ok     ${s.id}  (${files.join(', ')})`);
-    else if (notHere.some((n) => n.id === s.id)) lines.push(`  n/a    ${s.id}  (not in this repo, per plan.md)`);
+    if (files) results.push({ id: s.id, status: 'ok', files });
+    else if (notHere.some((n) => n.id === s.id)) results.push({ id: s.id, status: 'n/a', files: [] });
   }
-  return lines;
+  return results;
 }
 
-/** Checks the project at <rootArg>. Returns a process exit code (1 if any error). */
-export function check(rootArg = '.') {
-  const project = loadProject(rootArg);
-  if (project.error) {
-    console.error(project.error);
+const scenarioLine = ({ id, status, files }) =>
+  status === 'ok' ? `  ok     ${id}  (${files.join(', ')})` : `  n/a    ${id}  (not in this repo, per plan.md)`;
+
+/**
+ * Checks the project at <rootArg>. Prints a report (JSON with { json: true }).
+ * Returns a process exit code (1 if any error).
+ */
+export function check(rootArg = '.', { json = false } = {}) {
+  const fatal = (message) => {
+    if (json) console.log(JSON.stringify({ error: message }, null, 2));
+    else console.error(message);
     return 1;
-  }
+  };
+  const project = loadProject(rootArg);
+  if (project.error) return fatal(project.error);
   const { root, base, specsDir, plansDir, standardsDir, isSpecsRepo, usesSpecsRepo } = project;
 
-  if (!existsSync(base)) {
-    console.error(`No specline/ folder in ${root}. Run "specline init" first.`);
-    return 1;
-  }
+  if (!existsSync(base)) return fatal(`No specline/ folder in ${root}. Run "specline init" first.`);
 
   let errors = 0;
   let warnings = 0;
+  const issues = [];
+  const scenarios = [];
+  const lines = []; // the text report, in order
   const report = (level, where, message) => {
-    console.log(`  ${level === 'error' ? 'ERROR' : 'warn '}  ${where}: ${message}`);
+    issues.push({ level, where, message });
+    lines.push(`  ${level === 'error' ? 'ERROR' : 'warn '}  ${where}: ${message}`);
     if (level === 'error') errors++;
     else warnings++;
   };
@@ -135,6 +144,7 @@ export function check(rootArg = '.') {
   }
 
   let capabilities = 0;
+  const weak = new Set(); // ids cited only by tests with no assertion nearby
   let citations = null; // scanned once, and only if some capability has a plan
   if (!existsSync(specsDir)) {
     // A new repo has no specs folder until the first spec is written; a wrong "specs" path is a mistake.
@@ -169,11 +179,20 @@ export function check(rootArg = '.') {
             report('warning', where, 'spec.md changed after plan.md was written: the plan may be stale (ask your agent for a new plan)');
           }
           // A written plan means this repo implements the capability: every scenario needs a test.
-          citations ??= findCitations(root);
-          const scenarios = scenarioIds(spec, name);
-          const result = compare(scenarios, citations, name, notInThisRepo(readFileSync(planFile, 'utf8')));
-          for (const line of testLines(scenarios, citations, result)) console.log(line);
-          for (const s of result.missing) report('error', where, `scenario "${s.scenario}" has no test (cite: specline: ${s.id})`);
+          citations ??= findCitations(root, weak);
+          const ids = scenarioIds(spec, name);
+          const result = compare(ids, citations, name, notInThisRepo(readFileSync(planFile, 'utf8')));
+          for (const r of scenarioResults(ids, citations, result)) {
+            scenarios.push(r);
+            lines.push(scenarioLine(r));
+          }
+          for (const s of result.missing) {
+            scenarios.push({ id: s.id, status: 'missing', files: [] });
+            report('error', where, `scenario "${s.scenario}" has no test (cite: specline: ${s.id})`);
+          }
+          for (const s of result.covered) {
+            if (weak.has(s.id)) report('warning', where, `${s.id} is cited in ${citations.get(s.id).join(', ')} but no assertion was found near the citation (does the test check the outcome?)`);
+          }
           for (const id of result.orphans) report('error', where, `${id} is cited in ${citations.get(id).join(', ')} but is not in the spec`);
         }
       }
@@ -181,9 +200,13 @@ export function check(rootArg = '.') {
     if (capabilities === 0) report('warning', 'specs', 'no capabilities yet');
   }
 
-  console.log(
-    `\nChecked ${capabilities} capabilit${capabilities === 1 ? 'y' : 'ies'}: ${errors} error(s), ${warnings} warning(s).`,
-  );
-  if (citations) console.log('specline does not run tests. Run your test suite to confirm they pass.');
+  const summary = `Checked ${capabilities} capabilit${capabilities === 1 ? 'y' : 'ies'}: ${errors} error(s), ${warnings} warning(s).`;
+  if (json) {
+    console.log(JSON.stringify({ capabilities, errors, warnings, issues, scenarios }, null, 2));
+  } else {
+    for (const line of lines) console.log(line);
+    console.log(`\n${summary}`);
+    if (citations) console.log('specline does not run tests. Run your test suite to confirm they pass.');
+  }
   return errors > 0 ? 1 : 0;
 }

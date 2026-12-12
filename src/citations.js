@@ -15,8 +15,40 @@ const MAX_FILE_BYTES = 1024 * 1024;
 const ID = '[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*';
 const CITATION = new RegExp(`specline:\\s*(${ID})`, 'g');
 
-/** Scans source files for "specline: <id>" citations. Returns Map<id, relative file paths>. */
-export function findCitations(root) {
+/** Words that suggest a test checks an outcome. A heuristic, so a miss only warns. */
+const ASSERTION = /assert|expect|verify|toBe|toEqual|toHave|toThrow|raises|throws|\.fail|t\.(Error|Fatal)|\bThen\b/i;
+const ADJACENT_LINES = 3; // citations this close share one test
+const WINDOW_LINES = 40; // how far after a citation to look for an assertion
+
+/** Ids in a file whose citation is not followed by anything that looks like an assertion. */
+function weakIds(text) {
+  const lines = text.split(/\r?\n/);
+  const cited = []; // { id, line }
+  lines.forEach((line, i) => {
+    for (const m of line.matchAll(CITATION)) cited.push({ id: m[1], line: i });
+  });
+  const groups = [];
+  for (const c of cited) {
+    const last = groups.at(-1);
+    if (last && c.line - last.last <= ADJACENT_LINES) {
+      last.last = c.line;
+      last.ids.push(c.id);
+    } else groups.push({ first: c.line, last: c.line, ids: [c.id] });
+  }
+  const weak = [];
+  groups.forEach((g, i) => {
+    const end = Math.min(g.last + WINDOW_LINES, (groups[i + 1]?.first ?? lines.length) - 1);
+    if (!ASSERTION.test(lines.slice(g.first, end + 1).join('\n'))) weak.push(...g.ids);
+  });
+  return weak;
+}
+
+/**
+ * Scans source files for "specline: <id>" citations. Returns Map<id, relative file paths>.
+ * If given a Set, fills it with the ids whose every citation has no assertion nearby.
+ */
+export function findCitations(root, weak = new Set()) {
+  const strong = new Set();
   const citations = new Map();
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
@@ -31,7 +63,10 @@ export function findCitations(root) {
       if (stats.isDirectory()) walk(full);
       else if (CODE_EXTENSIONS.has(extname(name)) && stats.size <= MAX_FILE_BYTES) {
         const text = readFileSync(full, 'utf8');
+        const weakHere = new Set(weakIds(text));
         for (const m of text.matchAll(CITATION)) {
+          if (weakHere.has(m[1])) weak.add(m[1]);
+          else strong.add(m[1]);
           const files = citations.get(m[1]) ?? [];
           const file = relative(root, full).replaceAll('\\', '/');
           if (!files.includes(file)) files.push(file);
@@ -41,6 +76,7 @@ export function findCitations(root) {
     }
   };
   walk(root);
+  for (const id of strong) weak.delete(id);
   return citations;
 }
 
