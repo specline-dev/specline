@@ -2,9 +2,6 @@
 import { readFileSync } from 'node:fs';
 import { init } from './init.js';
 import { check } from './check.js';
-import { newCapability } from './new.js';
-import { generatePlan } from './plan.js';
-import { verifySpec } from './verify.js';
 
 const HELP = `specline - minimalist spec-driven development
 
@@ -14,14 +11,8 @@ Usage:
                             monorepo (default)  backend + frontend + shared rules
                             specs               a specs-only repo (recommended for two repos)
                             backend | frontend  a code repo; --specs points it at the specs repo
-  specline new <capability> [dir]
-                          Create specs/<capability>/spec.md from a starter template
-  specline check [dir]    Validate the specline/ folder structure and specs
-  specline plan <capability> [dir] [--side S] [--standards a,b] [--force]
-                          Write the planning prompt (standards, project tree, spec, test status) to plan.md
-                          for your agent
-  specline verify <capability> [dir]
-                          Check that every spec scenario is cited by a test
+  specline check [dir]    Validate the specs and standards folders. For each capability with a plan.md,
+                          also check that every scenario is cited by a test ("specline: <id>")
   specline <command> --help
                           Show a command's usage
   specline --help         Show this help
@@ -37,10 +28,7 @@ function version() {
 
 const COMMANDS = {
   init: { values: ['setup', 'specs'], bools: ['no-skills'], usage: 'init [dir] [--setup S] [--specs PATH] [--no-skills]' },
-  new: { usage: 'new <capability> [dir]' },
   check: { usage: 'check [dir]' },
-  plan: { values: ['side', 'standards'], bools: ['force'], usage: 'plan <capability> [dir] [--side S] [--standards a,b] [--force]' },
-  verify: { usage: 'verify <capability> [dir]' },
 };
 
 /**
@@ -96,21 +84,8 @@ Usage: specline ${COMMANDS[command].usage}`);
           skills: !flags['no-skills'],
         });
         break;
-      case 'new':
-        process.exitCode = newCapability(rest[0], rest[1] ?? '.');
-        break;
       case 'check':
         process.exitCode = check(rest[0] ?? '.');
-        break;
-      case 'plan':
-        process.exitCode = generatePlan(rest[0], rest[1] ?? '.', {
-          side: flags.side,
-          force: flags.force,
-          standards: flags.standards?.split(',').map((s) => s.trim()).filter(Boolean),
-        });
-        break;
-      case 'verify':
-        process.exitCode = verifySpec(rest[0], rest[1] ?? '.');
         break;
     }
   }

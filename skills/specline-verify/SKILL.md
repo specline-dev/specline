@@ -1,6 +1,6 @@
 ---
 name: specline-verify
-description: Verify that the implementation matches a specline spec. Use when the user wants to check, verify or review that a capability is implemented correctly and tested, before merging, or says "specline verify". Runs "specline verify", then judges the tests and code against the spec and the standards. Reports only; does not change code.
+description: Verify that the implementation matches a specline spec. Use when the user wants to check, verify or review that a capability is implemented correctly and tested, before merging, or says "specline verify" or "verify the spec". Runs "specline check", then judges the tests and code against the spec and the standards. Reports only; does not change code.
 ---
 
 # Verify a capability against its spec
@@ -13,7 +13,7 @@ Judge whether this repository really implements the capability's spec: every sce
 
 1. **Pick the capability.** Use the one the user named, or list the folders under the specs directory and ask. Confirm a `specline/` folder exists; if not, tell the user to run `specline init` and stop. Verification runs from a code repo, not from a specs-only repo (`"role": "specs"` in `specline/config.json`).
 
-2. **Get the facts.** Run `specline verify <capability>` (add the project directory as the last argument for another repo). It lists every scenario as `ok` (with the test files that cite it), `MISSING`, or `n/a` (not in this repo, per `plan.md`), and flags `ORPHAN` citations. Exit code 1 only means something is missing; the output is still the facts. If it fails with a message instead (no spec, invalid spec), show the message and stop.
+2. **Get the facts.** Run `specline check` (add the project directory as the last argument for another repo). For each capability with a `plan.md` it lists every scenario as `ok` (with the test files that cite it) or `n/a` (not in this repo, per `plan.md`), and reports a scenario with no test, or a citation to a scenario that no longer exists, as an `ERROR`. Exit code 1 means there are errors; the output is still the facts. If the spec itself is invalid, or `plan.md` is missing, tell the user to fix that first (`specline-new`, `specline-plan`) and stop.
 
 3. **Read the inputs.**
    - The spec: `specline/specs/<capability>/spec.md`, in the specs repo when `specline/config.json` has a `specs` path (relative to this repo's root).
@@ -26,7 +26,7 @@ Judge whether this repository really implements the capability's spec: every sce
      - *weak test*: it cites the scenario but does not really assert the outcome (empty body, wrong assertion, the behavior mocked away)
      - *diverges*: the code does something different from the scenario or its requirement
 
-     Treat `MISSING` scenarios as failures and say which test and code are needed. Skip `n/a` scenarios. Report `ORPHAN` citations.
+     Treat a scenario `check` reports as having no test as a failure and say which test and code are needed. Skip `n/a` scenarios. Report citations to scenarios that do not exist.
    - **Requirements.** Where a requirement's SHALL statement says more than its scenarios do, check the code for that too. Report behavior the spec does not describe only if it contradicts the spec.
    - **Tests.** Run this repository's test suite (find the command in the build files) and report failures. If you cannot run it, say "tests not run" and why.
    - **Standards.** Review the files this capability added or changed (use `plan.md` and git) against the standards. Report real violations only, each with the rule it breaks. Check that every item under Deviations in `plan.md` was a deliberate decision.

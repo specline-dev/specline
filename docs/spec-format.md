@@ -33,8 +33,6 @@ The system SHALL invalidate a reset link after it has been used once.
 - **THEN** the password is not changed
 ```
 
-The same example lives in `templates/specs/example.md`, and `specline new` starts from `templates/specs/spec.md`. Neither is copied into your project by `init`.
-
 Write specs at the level of the product, not a repository. A spec needs no `Standards:` line; that header is no longer used, and `check` warns if one is left over.
 
 The format is inspired by OpenSpec. It uses RFC 2119 wording (SHALL, MUST) for requirements and Given/When/Then for scenarios.
@@ -44,11 +42,12 @@ The format is inspired by OpenSpec. It uses RFC 2119 wording (SHALL, MUST) for r
 - each capability folder is kebab-case and has a `spec.md`
 - each spec has a title, a `## Purpose`, and at least one requirement
 - each requirement uses SHALL or MUST and has at least one scenario
-- each scenario has a THEN step, and scenario names are unique within a requirement (they form the scenario ids)
+- each scenario has a THEN step, and requirement names, and scenario names within a requirement, are unique (they form the scenario ids)
 - a code repo has a standards folder, and a repo that points at a specs repo can find it
+- for a capability with a written `plan.md`, every scenario is cited by a test, and no test cites a scenario that no longer exists (see [Commands](commands.md#check))
 
-Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, a missing `plan.md`, an empty `standards/` folder, and a leftover `Standards:` line.
+Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, no `plan.md` yet, an empty `standards/` folder, and a leftover `Standards:` line.
 
 ## Scenario ids
 
-Every scenario has an id, `<capability>/<requirement>/<scenario>`, with each part lowercased and hyphenated. For the example above: `password-reset/link-expiry/expired-link-rejected`. Tests cite it; see [Commands](commands.md#verify).
+Every scenario has an id, `<capability>/<requirement>/<scenario>`, with each part lowercased and hyphenated. For the example above: `password-reset/link-expiry/expired-link-rejected`. Tests cite it; see [Commands](commands.md#check).

@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { isPromptStub, loadProject } from './project.js';
-import { slug } from './scenarios.js';
+import { compare, findCitations, notInThisRepo } from './citations.js';
+import { loadProject } from './project.js';
+import { scenarioIds, slug } from './scenarios.js';
 import { listStandards } from './standards.js';
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -93,6 +94,17 @@ export function validateSpec(text) {
   return issues;
 }
 
+/** One line per scenario: ok (with the tests that cite it) or n/a (not in this repo, per plan.md). Missing ones are reported as errors. */
+function testLines(scenarios, citations, { notHere }) {
+  const lines = [];
+  for (const s of scenarios) {
+    const files = citations.get(s.id);
+    if (files) lines.push(`  ok     ${s.id}  (${files.join(', ')})`);
+    else if (notHere.some((n) => n.id === s.id)) lines.push(`  n/a    ${s.id}  (not in this repo, per plan.md)`);
+  }
+  return lines;
+}
+
 /** Checks the project at <rootArg>. Returns a process exit code (1 if any error). */
 export function check(rootArg = '.') {
   const project = loadProject(rootArg);
@@ -122,6 +134,7 @@ export function check(rootArg = '.') {
   }
 
   let capabilities = 0;
+  let citations = null; // scanned once, and only if some capability has a plan
   if (!existsSync(specsDir)) {
     report(
       'error',
@@ -140,20 +153,28 @@ export function check(rootArg = '.') {
       if (!KEBAB.test(name)) report('error', where, 'capability folder must be kebab-case');
 
       const specFile = join(dir, 'spec.md');
+      let spec = null; // the text of a spec with no errors
       if (!existsSync(specFile)) {
         report('error', where, 'spec.md is missing');
       } else {
-        for (const issue of validateSpec(readFileSync(specFile, 'utf8'))) {
-          report(issue.level, `${where}/spec.md`, issue.message);
-        }
+        const text = readFileSync(specFile, 'utf8');
+        const issues = validateSpec(text);
+        for (const issue of issues) report(issue.level, `${where}/spec.md`, issue.message);
+        if (!issues.some((i) => i.level === 'error')) spec = text;
       }
 
       if (!isSpecsRepo) {
         const planFile = join(plansDir, name, 'plan.md');
         if (!existsSync(planFile)) {
-          report('warning', where, 'plan.md is missing (generate it before implementing)');
-        } else if (isPromptStub(readFileSync(planFile, 'utf8'))) {
-          report('warning', where, 'plan.md still holds the planning prompt (have your agent write the plan)');
+          report('warning', where, 'no plan.md yet (have your agent write the plan before implementing)');
+        } else if (spec) {
+          // A written plan means this repo implements the capability: every scenario needs a test.
+          citations ??= findCitations(root);
+          const scenarios = scenarioIds(spec, name);
+          const result = compare(scenarios, citations, name, notInThisRepo(readFileSync(planFile, 'utf8')));
+          for (const line of testLines(scenarios, citations, result)) console.log(line);
+          for (const s of result.missing) report('error', where, `scenario "${s.scenario}" has no test (cite: specline: ${s.id})`);
+          for (const id of result.orphans) report('error', where, `${id} is cited in ${citations.get(id).join(', ')} but is not in the spec`);
         }
       }
     }
@@ -163,5 +184,6 @@ export function check(rootArg = '.') {
   console.log(
     `\nChecked ${capabilities} capabilit${capabilities === 1 ? 'y' : 'ies'}: ${errors} error(s), ${warnings} warning(s).`,
   );
+  if (citations) console.log('specline does not run tests. Run your test suite to confirm they pass.');
   return errors > 0 ? 1 : 0;
 }

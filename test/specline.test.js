@@ -6,14 +6,10 @@ import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { init as realInit } from '../src/init.js';
-import { buildSpecTemplate, newCapability } from '../src/new.js';
 import { check, validateSpec } from '../src/check.js';
-import { buildPrompt, generatePlan } from '../src/plan.js';
-import { isPromptStub, loadProject } from '../src/project.js';
+import { loadProject } from '../src/project.js';
 import { scenarioIds } from '../src/scenarios.js';
-import { selectStandards } from '../src/standards.js';
-import { projectTree } from '../src/tree.js';
-import { compare, findCitations, notInThisRepo, verifySpec } from '../src/verify.js';
+import { compare, findCitations, notInThisRepo } from '../src/citations.js';
 
 const quiet = async (fn) => {
   const log = console.log;
@@ -259,46 +255,7 @@ test('the retired Standards line only produces a warning', () => {
   assert.ok(issues.some((i) => /no longer used/.test(i.message)));
 });
 
-// ---- new -----------------------------------------------------------------
-
-test('new creates a spec that passes check with only a TODO warning', async () => {
-  const dir = tmp();
-  await quiet(() => init(dir, 'backend'));
-  assert.equal(await quiet(() => newCapability('password-reset', dir)), 0);
-  const text = read(dir, 'specline/specs/password-reset/spec.md');
-  assert.match(text, /^# Password Reset\n/);
-  assert.doesNotMatch(text, /Standards:/);
-  const issues = validateSpec(text);
-  assert.ok(issues.every((i) => i.level === 'warning'));
-  assert.ok(issues.some((i) => /TODO/.test(i.message)));
-  assert.equal(await quiet(() => check(dir)), 0);
-});
-
-test('new in a code repo creates the spec in the specs repo', async () => {
-  const { code, specsRepo } = await twoRepos();
-  assert.equal(await quiet(() => newCapability('email-change', code)), 0);
-  assert.ok(existsSync(join(specsRepo, 'specline/specs/email-change/spec.md')));
-  assert.ok(!existsSync(join(code, 'specline/specs/email-change')));
-});
-
-test('new refuses bad names, existing capabilities and a missing specline folder', async () => {
-  const dir = tmp();
-  assert.equal(await quiet(() => newCapability('password-reset', dir)), 1);
-  await quiet(() => init(dir, 'backend'));
-  assert.equal(await quiet(() => newCapability('Password_Reset', dir)), 1);
-  assert.equal(await quiet(() => newCapability('../escape', dir)), 1);
-  assert.equal(await quiet(() => newCapability(undefined, dir)), 1);
-  assert.equal(await quiet(() => newCapability('password-reset', dir)), 0);
-  assert.equal(await quiet(() => newCapability('password-reset', dir)), 1);
-});
-
-test('starter template has a title and TODO markers', () => {
-  const text = buildSpecTemplate('password-reset');
-  assert.match(text, /^# Password Reset/);
-  assert.match(text, /TODO/);
-});
-
-// ---- scenarios / tree ----------------------------------------------------
+// ---- scenarios -----------------------------------------------------------
 
 test('scenario ids are derived from capability, requirement and scenario headings', () => {
   assert.deepEqual(
@@ -310,135 +267,7 @@ test('scenario ids are derived from capability, requirement and scenario heading
   );
 });
 
-test('project tree skips ignored directories and truncates', () => {
-  const dir = tmp();
-  mkdirSync(join(dir, 'src'), { recursive: true });
-  mkdirSync(join(dir, 'target'), { recursive: true });
-  for (let i = 0; i < 5; i++) writeFileSync(join(dir, 'src', `f${i}.txt`), '');
-  const tree = projectTree(dir);
-  assert.match(tree, /src\//);
-  assert.doesNotMatch(tree, /target/);
-  assert.match(projectTree(dir, { maxEntries: 2 }), /truncated/);
-});
-
-// ---- standards selection -------------------------------------------------
-
-const ALL = ['backend/coding', 'backend/database', 'backend/testing', 'frontend/coding', 'shared'].map((name) => ({ name, text: name }));
-
-test('selectStandards takes the side plus flat files by default', () => {
-  const { standards } = selectStandards(ALL, 'backend');
-  assert.deepEqual(standards.map((s) => s.name), ['backend/coding', 'backend/database', 'backend/testing', 'shared']);
-});
-
-test('selectStandards narrows by bare name, full name and reports unknown', () => {
-  const { standards, unknown } = selectStandards(ALL, 'backend', ['database', 'shared', 'nope']);
-  assert.deepEqual(standards.map((s) => s.name), ['backend/database', 'shared']);
-  assert.deepEqual(unknown, ['nope']);
-  assert.deepEqual(selectStandards(ALL, 'backend', ['frontend/coding']).standards.map((s) => s.name), ['frontend/coding']);
-});
-
-// ---- plan -------------------------------------------------------
-
-/** Runs plan quietly and returns the exit code and the plan.md it wrote. */
-const runPlan = async (capability, dir, options) => {
-  const code = await quiet(() => generatePlan(capability, dir, options));
-  const file = join(dir, 'specline/specs', capability, 'plan.md');
-  return { code, out: existsSync(file) ? readFileSync(file, 'utf8') : '' };
-};
-
-test('plan reads the spec from the specs repo and injects only this repo side', async () => {
-  const { code } = await twoRepos('password-reset');
-  writeFileSync(join(code, 'specline/standards/backend/coding.md'), 'BACKEND-CODING-MARKER');
-  const { code: exit, out } = await runPlan('password-reset', code);
-  assert.equal(exit, 0);
-  assert.match(out, /BACKEND-CODING-MARKER/);
-  assert.match(out, /Expired link rejected/);
-  assert.match(out, /the backend side/);
-  assert.match(out, /Not in this repo/);
-  assert.match(out, /password-reset\/link-expiry\/expired-link-rejected/);
-});
-
-test('plan --standards narrows what is injected', async () => {
-  const dir = tmp();
-  await quiet(() => init(dir, 'backend'));
-  writeFileSync(join(dir, 'specline/standards/backend/coding.md'), 'CODING-MARKER');
-  writeFileSync(join(dir, 'specline/standards/backend/database.md'), 'DB-MARKER');
-  const { code, out } = await runPlan('example-capability', dir, { standards: ['database'] });
-  assert.equal(code, 0);
-  assert.match(out, /DB-MARKER/);
-  assert.doesNotMatch(out, /CODING-MARKER/);
-});
-
-test('plan in a monorepo covers all sides, or one with --side', async () => {
-  const dir = tmp();
-  await quiet(() => init(dir, 'monorepo'));
-  writeFileSync(join(dir, 'specline/standards/frontend/coding.md'), 'FRONTEND-MARKER');
-  writeFileSync(join(dir, 'specline/standards/backend/coding.md'), 'BACKEND-MARKER');
-
-  const all = await runPlan('example-capability', dir);
-  assert.equal(all.code, 0);
-  assert.match(all.out, /BACKEND-MARKER/);
-  assert.match(all.out, /FRONTEND-MARKER/);
-
-  const { code, out } = await runPlan('example-capability', dir, { side: 'backend' });
-  assert.equal(code, 0);
-  assert.match(out, /BACKEND-MARKER/);
-  assert.doesNotMatch(out, /FRONTEND-MARKER/);
-});
-
-test('plan rejects unknown standards, unknown sides, missing and invalid specs', async () => {
-  const dir = tmp();
-  await quiet(() => init(dir, 'backend'));
-  assert.equal(await quiet(() => generatePlan('example-capability', dir, { standards: ['nope'] })), 1);
-  assert.equal(await quiet(() => generatePlan('example-capability', dir, { side: 'mobile' })), 1); // no mobile standards
-  assert.equal(await quiet(() => generatePlan('nope', dir)), 1);
-  assert.equal(await quiet(() => generatePlan(undefined, dir)), 1);
-  writeFileSync(join(dir, 'specline/specs/example-capability/spec.md'), '# Broken\n');
-  assert.equal(await quiet(() => generatePlan('example-capability', dir)), 1);
-});
-
-test('plan refuses to run in a specs-only repo', async () => {
-  const dir = tmp();
-  await quiet(() => init(dir, 'specs'));
-  assert.equal(await quiet(() => generatePlan('example-capability', dir)), 1);
-});
-
-test('plan writes the plan path: absolute for another repo, relative for this one', async () => {
-  const dir = tmp();
-  await quiet(() => init(dir, 'backend'));
-  const other = await runPlan('example-capability', dir);
-  const expected = posix(join(dir, 'specline/specs/example-capability/plan.md'));
-  assert.ok(other.out.includes(`Write the plan to ${expected}. `));
-
-  const cwd = process.cwd();
-  try {
-    process.chdir(dir);
-    const here = await runPlan('example-capability', '.');
-    assert.ok(here.out.includes('Write the plan to specline/specs/example-capability/plan.md. '));
-  } finally {
-    process.chdir(cwd);
-  }
-});
-
-test('plan prompt lists scenario ids, the project tree and the citation rule', () => {
-  const prompt = buildPrompt({
-    capability: 'password-reset',
-    spec: SPEC_WITH_TWO,
-    standards: [{ name: 'backend/coding', text: 'Use package by feature.' }],
-    scenarios: scenarioIds(SPEC_WITH_TWO, 'password-reset'),
-    tree: 'src/',
-    side: 'backend',
-  });
-  assert.match(prompt, /Use package by feature\./);
-  assert.match(prompt, /Never deviate silently/);
-  assert.match(prompt, /password-reset\/link-expiry\/expired-link-rejected/);
-  assert.match(prompt, /specline: <id>/);
-  assert.match(prompt, /<project-tree>/);
-  assert.match(prompt, /## Scenario tests/);
-  assert.match(prompt, /last step runs this repository's full test suite/);
-});
-
-// ---- verify ---------------------------------------------------------
+// ---- citations -----------------------------------------------------------
 
 test('compare reports covered, missing, not-here and orphaned scenarios', () => {
   const scenarios = scenarioIds(SPEC_WITH_TWO, 'password-reset');
@@ -476,48 +305,61 @@ None
   assert.deepEqual([...notInThisRepo(plan)], ['password-reset/link-expiry/fresh-link-accepted']);
 });
 
-test('verify checks this repo tests against the spec in the specs repo', async () => {
+/** A code repo pointing at the specs repo, with a plan written for password-reset. */
+const plannedRepo = async (planText = '# Plan: password-reset\n') => {
   const { code } = await twoRepos();
-  assert.equal(await quiet(() => verifySpec('password-reset', code)), 1);
+  mkdirSync(join(code, 'specline/specs/password-reset'), { recursive: true });
+  writeFileSync(join(code, 'specline/specs/password-reset/plan.md'), planText);
+  return code;
+};
+
+test('check does not look for tests until a plan is written', async () => {
+  const { code } = await twoRepos();
+  assert.equal(await quiet(() => check(code)), 0);
+});
+
+test('check requires a test for every scenario once the plan exists', async () => {
+  const code = await plannedRepo();
+  assert.equal(await quiet(() => check(code)), 1);
 
   mkdirSync(join(code, 'src/test'), { recursive: true });
-  const testFile = join(code, 'src/test/UniquenessTest.java');
+  const testFile = join(code, 'src/test/ResetTest.java');
   writeFileSync(testFile, '// specline: password-reset/link-expiry/expired-link-rejected\n');
-  assert.equal(await quiet(() => verifySpec('password-reset', code)), 1);
+  assert.equal(await quiet(() => check(code)), 1);
 
   writeFileSync(
     testFile,
     '// specline: password-reset/link-expiry/expired-link-rejected\n// specline: password-reset/link-expiry/fresh-link-accepted\n',
   );
-  assert.equal(await quiet(() => verifySpec('password-reset', code)), 0);
+  assert.equal(await quiet(() => check(code)), 0);
   assert.ok(findCitations(code).has('password-reset/link-expiry/expired-link-rejected'));
-
-  writeFileSync(testFile, '// specline: password-reset/link-expiry/gone\n');
-  assert.equal(await quiet(() => verifySpec('password-reset', code)), 1);
 });
 
-test('verify reminds that it does not run the tests', async () => {
-  const { code } = await twoRepos();
-  const result = cli('verify', 'password-reset', code);
-  assert.match(result.stdout, /specline does not run tests/);
-});
-
-test('verify skips scenarios the plan puts under "Not in this repo"', async () => {
-  const { code } = await twoRepos();
-  mkdirSync(join(code, 'src/test'), { recursive: true });
+test('check fails on a citation of a scenario that is not in the spec', async () => {
+  const code = await plannedRepo();
   writeFileSync(
-    join(code, 'src/test/UniquenessTest.java'),
-    '// specline: password-reset/link-expiry/expired-link-rejected\n',
+    join(code, 'ResetTest.java'),
+    '// specline: password-reset/link-expiry/expired-link-rejected\n// specline: password-reset/link-expiry/fresh-link-accepted\n// specline: password-reset/link-expiry/gone\n',
   );
-  mkdirSync(join(code, 'specline/specs/password-reset'), { recursive: true });
-  writeFileSync(
-    join(code, 'specline/specs/password-reset/plan.md'),
+  assert.equal(await quiet(() => check(code)), 1);
+});
+
+test('check skips scenarios the plan puts under "Not in this repo"', async () => {
+  const code = await plannedRepo(
     '# Plan: password-reset\n\n## Not in this repo\n\n- password-reset/link-expiry/fresh-link-accepted\n',
   );
-  assert.equal(await quiet(() => verifySpec('password-reset', code)), 0);
+  writeFileSync(join(code, 'ResetTest.java'), '// specline: password-reset/link-expiry/expired-link-rejected\n');
+  assert.equal(await quiet(() => check(code)), 0);
 });
 
-test('verify ignores citations inside node_modules and refuses a specs-only repo', async () => {
+test('check says it does not run the tests, only when it looked for them', async () => {
+  const withPlan = await plannedRepo();
+  assert.match(cli('check', withPlan).stdout, /specline does not run tests/);
+  const { code } = await twoRepos();
+  assert.doesNotMatch(cli('check', code).stdout, /does not run tests/);
+});
+
+test('check ignores citations in node_modules and does not look for tests in a specs-only repo', async () => {
   const dir = tmp();
   mkdirSync(join(dir, 'node_modules/x'), { recursive: true });
   writeFileSync(join(dir, 'node_modules/x/a.js'), '// specline: cap/req/scn\n');
@@ -525,7 +367,18 @@ test('verify ignores citations inside node_modules and refuses a specs-only repo
 
   const specs = tmp();
   await quiet(() => init(specs, 'specs'));
-  assert.equal(await quiet(() => verifySpec('example-capability', specs)), 1);
+  mkdirSync(join(specs, 'specline/specs/example-capability'), { recursive: true });
+  writeFileSync(join(specs, 'specline/specs/example-capability/spec.md'), VALID);
+  assert.equal(await quiet(() => check(specs)), 0);
+});
+
+test('check skips the test check for a spec that has errors', async () => {
+  const code = await plannedRepo();
+  const specsPath = loadProject(code).specsDir;
+  writeFileSync(join(specsPath, 'password-reset/spec.md'), '# Broken\n');
+  const out = cli('check', code).stdout;
+  assert.match(out, /ERROR/);
+  assert.doesNotMatch(out, /has no test/);
 });
 
 // ---- skills -----------------------------------------------------
@@ -553,92 +406,20 @@ test('init installs the skills for the setup, never overwrites them, and can opt
   assert.ok(!existsSync(join(bare, '.claude')));
 });
 
-// ---- plan.md written by plan ----------------------------------------
-
-test('plan writes the prompt into plan.md, marked so it can be told from a real plan', async () => {
-  const { code } = await twoRepos('password-reset');
-  assert.equal(await quiet(() => generatePlan('password-reset', code)), 0);
-  const plan = read(code, 'specline/specs/password-reset/plan.md');
-  assert.ok(isPromptStub(plan));
-  assert.match(plan, /replace all of its contents with the plan/);
-  assert.match(plan, /<spec capability="password-reset">/);
-});
-
-test('plan regenerates a prompt stub but never overwrites a written plan without --force', async () => {
-  const { code } = await twoRepos('password-reset');
-  const planFile = join(code, 'specline/specs/password-reset/plan.md');
-  assert.equal(await quiet(() => generatePlan('password-reset', code)), 0);
-  assert.equal(await quiet(() => generatePlan('password-reset', code)), 0);
-
-  writeFileSync(planFile, '# Plan: password-reset\n\nReal work.\n');
-  assert.equal(await quiet(() => generatePlan('password-reset', code)), 1);
-  assert.equal(read(code, 'specline/specs/password-reset/plan.md'), '# Plan: password-reset\n\nReal work.\n');
-
-  assert.equal(await quiet(() => generatePlan('password-reset', code, { force: true })), 0);
-  assert.ok(isPromptStub(read(code, 'specline/specs/password-reset/plan.md')));
-});
-
-test('a plan.md that is still the prompt is warned about by check and ignored by verify', async () => {
-  const { code } = await twoRepos('password-reset');
-  await quiet(() => generatePlan('password-reset', code));
-  const logs = [];
-  const log = console.log;
-  console.log = (line = '') => logs.push(String(line));
-  try {
-    await check(code);
-  } finally {
-    console.log = log;
-  }
-  assert.ok(logs.some((l) => /still holds the planning prompt/.test(l)));
-  assert.equal(await quiet(() => verifySpec('password-reset', code)), 1);
-});
-
-// ---- cli and gap-aware plans ---------------------------------------------
+// ---- cli -----------------------------------------------------------------
 
 const cli = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('../src/cli.js', import.meta.url)), ...args], { encoding: 'utf8' });
 
-test('cli: --help works per command, unknown flags fail, retired names are rejected', async () => {
+test('cli: --help works per command, unknown flags and retired commands fail', async () => {
   assert.match(cli('check', '--help').stdout, /Usage: specline check/);
-  const typo = cli('plan', 'x', '--forse');
+  const typo = cli('init', '--nope');
   assert.equal(typo.status, 1);
-  assert.match(typo.stderr, /Unknown option: --forse/);
-  assert.equal(cli('plan', 'x', '--side').status, 1);
+  assert.match(typo.stderr, /Unknown option: --nope/);
+  assert.equal(cli('init', '--setup').status, 1);
   const dir = tmp();
   await quiet(() => init(dir, 'backend'));
-  assert.equal(cli('plan', 'example-capability', dir).status, 0);
-  assert.equal(cli('plan', 'example-capability', dir, '--force').status, 0);
-  assert.equal(cli('verify', 'example-capability', dir).status, 1);
-  assert.equal(cli('generate-plan', 'example-capability', dir).status, 1);
-  assert.equal(cli('verify-spec', 'example-capability', dir).status, 1);
-});
-
-test('plan prompt reports existing tests so a re-plan covers only the gaps', async () => {
-  const dir = tmp();
-  await quiet(() => init(dir, 'backend'));
-  const fresh = await runPlan('example-capability', dir);
-  assert.doesNotMatch(fresh.out, /test-status/);
-
-  writeFileSync(join(dir, 'ThingTest.java'), '// specline: example-capability/works/happy');
-  const again = await runPlan('example-capability', dir);
-  assert.match(again.out, /example-capability\/works\/happy: tested in ThingTest\.java/);
-  assert.match(again.out, /Do not re-plan work that exists/);
-});
-
-test('any folder under standards/ is a side', async () => {
-  const dir = tmp();
-  await quiet(() => init(dir, 'backend'));
-  mkdirSync(join(dir, 'specline/standards/mobile'), { recursive: true });
-  writeFileSync(join(dir, 'specline/standards/mobile/coding.md'), 'MOBILE-MARKER');
-  const { code, out } = await runPlan('example-capability', dir, { side: 'mobile' });
-  assert.equal(code, 0);
-  assert.match(out, /MOBILE-MARKER/);
-  assert.doesNotMatch(out, /the backend side/);
-});
-
-test('the example spec in templates is valid, has no leftovers, and matches the docs', () => {
-  const example = readFileSync(new URL('../templates/specs/example.md', import.meta.url), 'utf8');
-  assert.deepEqual(validateSpec(example), []);
-  assert.ok(readFileSync(new URL('../docs/spec-format.md', import.meta.url), 'utf8').includes(example.trim()));
+  assert.equal(cli('check', dir).status, 0);
+  for (const retired of ['new', 'plan', 'verify']) assert.equal(cli(retired, 'example-capability', dir).status, 1, retired);
 });
 
 test('init does not copy the spec templates into the project', async () => {

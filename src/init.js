@@ -49,7 +49,7 @@ export function init(rootArg = '.', setup = 'monorepo', options = {}) {
     return 1;
   }
 
-  const skip = [...definition.skip, 'specs/']; // specs are created with "specline new", never scaffolded
+  const skip = definition.skip;
   const config = definition.config ? { ...definition.config, ...(options.specs ? { specs: options.specs } : {}) } : null;
   const target = join(root, 'specline');
   let created = 0;
@@ -90,8 +90,8 @@ export function init(rootArg = '.', setup = 'monorepo', options = {}) {
   if (created > 0) {
     console.log(
       setup === 'specs' || options.specs
-        ? 'Next: "specline new <capability>" to write a spec.'
-        : 'Next: edit specline/standards/, then "specline new <capability>" to write a spec.',
+        ? 'Next: ask your agent to write a spec (the specline-new skill).'
+        : 'Next: edit specline/standards/, then ask your agent to write a spec (the specline-new skill).',
     );
   }
   return 0;

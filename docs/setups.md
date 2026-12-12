@@ -9,11 +9,11 @@
 | `backend` | the backend repo of a two-repo project | `standards/backend/` and `config.json` |
 | `frontend` | the frontend repo of a two-repo project | `standards/frontend/` and `config.json` |
 
-No setup scaffolds a spec. Create specs with `specline new`.
+No setup scaffolds a spec. Ask your agent to write one (the `specline-new` skill).
 
 ## Monorepo
 
-One `specline/` holds the specs and both sides' standards. `plan` covers all sides by default; pass `--side backend` or `--side frontend` to plan one.
+One `specline/` holds the specs and both sides' standards. A plan covers all sides by default; set `"side"` in `specline/config.json`, or ask the agent to plan one side, to narrow it.
 
 ## Two repos: a separate specs repo (recommended)
 
@@ -22,7 +22,7 @@ A spec says what the product must do, so it belongs to neither repo. Keep all sp
 ```bash
 # specs repo (for example acme-specs)
 specline init --setup specs
-specline new password-reset
+# then ask your agent: "Write a spec for password reset"
 
 # backend repo and client repo, checked out next to the specs repo
 specline init --setup backend  --specs ../acme-specs
@@ -42,17 +42,11 @@ Each code repo's `specline/config.json` then says where the specs are:
 | Plans (`specline/specs/<capability>/plan.md`) | each code repo |
 | Tests, which cite scenario ids | each code repo |
 
-Run `plan` and `verify` from a code repo. Both read the spec from the specs repo and everything else from the code repo. `new` run from a code repo creates the spec in the specs repo. Use a relative path in `--specs` so the config works on every machine, as long as the repos are checked out side by side.
+Plan and verify from a code repo. Both read the spec from the specs repo and everything else from the code repo. A spec written from a code repo is created in the specs repo. Use a relative path in `--specs` so the config works on every machine, as long as the repos are checked out side by side.
 
 ## Working across repos
 
-The project directory argument lets you run specline from one repo against another, for example from a backend session:
-
-```bash
-specline plan password-reset ../acme-web
-```
-
-This writes `plan.md` into the other repo, and the prompt names its full path. The agent that follows it must be allowed to read and write that repo (in Claude Code, add the directory to the session).
+`check` accepts another repo's directory, for example `specline check ../acme-web` from a backend session. An agent that plans or writes code in another repo must be allowed to read and write it (in Claude Code, add the directory to the session).
 
 ## Layout
 
@@ -77,7 +71,7 @@ specline/
   specs/
     <capability>/            one folder per capability, kebab-case
       spec.md                requirements and scenarios (in the specs repo)
-      plan.md                this repo's plan, generated from the spec
+      plan.md                this repo's plan, written by your agent from the spec
 ```
 
 `config.json` keys: `side` (which standards folder this repo implements), `specs` (path to the specs repo), `role` (`"specs"` for a specs-only repo).

@@ -1,12 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-/** First line of a plan.md that still holds the planning prompt instead of a written plan. */
-export const PROMPT_MARKER = '<!-- specline:prompt - this file holds the planning instructions. Replace all of it with the plan. -->';
-
-/** True if the plan file's text is still the planning prompt written by plan. */
-export const isPromptStub = (text) => text.trimStart().startsWith('<!-- specline:prompt');
-
 /**
  * Resolves where things live for the project at <rootArg>.
  *

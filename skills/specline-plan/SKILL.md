@@ -1,6 +1,6 @@
 ---
 name: specline-plan
-description: Plan the implementation of a specline spec in this repository. Use when the user wants to plan, break down or start implementing a capability, or says "specline plan" or "generate plan". Runs "specline plan", then follows the prompt it writes to produce plan.md. Plans only; does not write code.
+description: Plan the implementation of a specline spec in this repository. Use when the user wants to plan, break down or start implementing a capability, or says "specline plan" or "generate plan". Reads the spec and this repo's standards and code, then writes plan.md. Plans only; does not write code.
 ---
 
 # Plan a capability
@@ -13,20 +13,30 @@ Turn a spec into an implementation plan for this repository that follows its sta
 
 1. **Pick the capability.** Use the one the user named, or list the specs and ask. Confirm a `specline/` folder exists; if not, tell the user to run `specline init` and stop. Planning runs from a code repo, not from a specs-only repo (`"role": "specs"` in `specline/config.json`).
 
-2. **Generate the prompt.** Run `specline plan <capability>`. Add the project directory as the last argument for another repo, `--side <name>` to plan one side of a monorepo (the default plans all sides), and `--standards a,b` only if the user asks to narrow the standards.
-   - If it fails, show its message and stop. Fix a broken spec with the user first (`specline check`).
-   - If it says `plan.md` already holds a plan, ask the user whether to replace it. Re-run with `--force` only if they say yes.
+2. **Read the spec.** It is at `specline/specs/<capability>/spec.md`, or in the specs repo when `specline/config.json` has a `specs` path (relative to this repo's root). Run `specline check` first; if the spec has errors, fix them with the user before planning. A spec describes the whole product and never says which repository does what.
 
-3. **Follow the prompt.** The command wrote it to `specline/specs/<capability>/plan.md`. Read that file in full: it has the rules, the standards, the project tree, the scenario ids and the spec. Do exactly what it says. In particular:
-   - the standards are mandatory; a conflict goes under Deviations, never silently ignored
-   - read the existing code before planning, and ground each step in real files
-   - plan only what belongs in this repository, and list the other scenarios under Not in this repo
-   - make the first step the tests, one per scenario, each citing `specline: <id>`
-   - make the last step running this repository's full test suite (name the command), since specline does not run tests
+3. **Read the standards.** They are mandatory. Read every file in `specline/standards/<side>/` for this repo's side (`side` in `specline/config.json`; if it is unset and there are several sides, read them all, or ask which one), plus the flat files such as `shared.md`. Narrow them only if the user asks.
 
-4. **Replace the file.** Overwrite `plan.md` entirely with the plan, in the format the prompt gives. Leave no part of the prompt behind, since `check` warns while the prompt remains.
+4. **Read the existing code.** Reuse what exists and ground each step in real files and names. Do not invent structure the project does not have. Search for `specline:` to see which scenarios already have tests here.
 
-5. **Report.** Give the path, the number of steps, any Deviations that need a human decision, and the scenarios left under Not in this repo. Then tell the user what to say next, using the real path: `Implement the plan specline/specs/<capability>/plan.md`. Stop there; do not start implementing.
+5. **Work out the scenario ids.** Each scenario's id is `<capability>/<requirement>/<scenario>`, with each part lowercased, and runs of other characters replaced by a single hyphen. For example `password-reset/link-expiry/expired-link-rejected`. Tests cite it as `specline: <id>`.
+
+6. **Decide what belongs in this repo.** From the spec, the standards and the code, decide which scenarios this repository implements. Do not add behavior the spec does not describe, and do not drop any that belongs here.
+
+7. **Write `specline/specs/<capability>/plan.md`.** If a plan is already there, ask whether to replace it. Order the steps by dependency, each small enough for one pull request, with these rules:
+   - Every step complies with the standards: coding, architecture, data handling and testing. If a step would break a standard, change the step. If the spec cannot be met without breaking one, stop and list the conflict under Deviations for a human. Never deviate silently.
+   - The first step writes one test per scenario this repository implements, before any implementation. Each test cites its scenario id exactly as `specline: <id>` (in a display name, annotation or comment), so `specline check` can find it.
+   - The last step runs this repository's full test suite (find the command in its build files) and fixes failures. The capability is done only when every test passes. specline does not run tests, so the plan names the command.
+   - Where some scenarios already have tests, plan new tests and code only for the ones without, and for tested ones add a step only if the test no longer matches the spec. List the existing tests in the table.
+
+   Use this format:
+   - `# Plan: <capability>`
+   - `## Steps`: numbered, each naming the files it touches
+   - `## Scenario tests`: a table mapping each scenario id this repository implements to the test that covers it
+   - `## Not in this repo`: the scenario ids this repository does not implement, one per line, or `None`. `specline check` treats these as not applicable here.
+   - `## Deviations`: conflicts with the standards, or `None`
+
+8. **Report.** Give the path, the number of steps, any Deviations that need a human decision, and the scenarios left under Not in this repo. Then tell the user what to say next, using the real path: `Implement the plan specline/specs/<capability>/plan.md`. Stop there; do not start implementing.
 
 ## Guardrails
 

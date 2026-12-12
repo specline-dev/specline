@@ -4,33 +4,36 @@
 
 Write the spec. Let your agent do the rest.
 
-specline is spec-driven development with one durable artifact: the spec. There is no proposal, no design doc and no task list to keep in sync, because your agent can produce all of that on demand.
+Specline is spec-driven development with one durable artifact: the spec. There is no proposal, no design doc and no task list to keep in sync, because your agent can produce all of that on demand.
 
 ## Philosophy
 
-- **The spec is the only thing worth keeping.** Plans are disposable. Regenerate them whenever the spec or the code changes.
-- **Don't redo what the agent already does.** specline does not ship commands to explore, propose, implement or archive. It supplies the three things your agent can't: your standards, your spec, and a check that the tests exist.
-- **Few files, small files.** Standards are short files split by concern and by side, and only the relevant ones are injected into a plan.
-- **Specs describe the product, not a repository.** A spec never says "backend" or "frontend". Which repo does what is decided when a plan is generated.
+- **The spec is the only thing worth keeping.** Plans are disposable. Have your agent rewrite them whenever the spec or the code changes.
+- **Don't redo what the agent already does.** specline does not ship commands to explore, propose, implement or archive. It supplies the three things your agent can't: your standards, your spec, and a way to verify the spec was implemented.
+- **Few files, small files.** Standards are short files split by concern and by side, and a plan reads only the relevant ones.
+- **Specs describe the product, not a repository.** A spec never says "backend" or "frontend". Which repo does what is decided when a plan is written.
 - **Tests are the proof.** Every scenario has an id, and every id must be cited by a test. No separate eval format.
 - **Plain and small.** Plain markdown, plain JSON, zero dependencies, offline. Few files and a short chain of commands.
-- **Common words, no jargon.** Other frameworks coin names such as "constitution" (Spec Kit) or "steering" (Kiro) for what are essentially project rules and context. Specline says coding standards, architecture standards, spec and plan.
+- **Common words, no jargon.** Other frameworks coin names such as "constitution" (Spec Kit) or "steering" (Kiro) for what are essentially project rules and context. Specline says coding standards, architecture standards, spec, plan and tests.
 
 ## The loop
 
-Three verbs, in the order you use them:
+You ask your agent, and the skills that `specline init` installs do the work:
 
-```bash
-specline new password-reset      # 1. write a spec: what must be true
-specline plan password-reset     # 2. get a plan that follows your standards
-specline verify password-reset   # 3. prove it is tested
-```
+| You say | Or type | What you get |
+|---|---|---|
+| "Write a spec for password reset" | `/specline-new password reset` | the spec: what must be true |
+| "Plan password-reset" | `/specline-plan password-reset` | a plan that follows your standards |
+| "Implement the plan specline/specs/password-reset/plan.md" | | code, tests first |
+| "Verify password-reset" | `/specline-verify password-reset` | proof it is implemented and tested |
+
+Your agent normally picks the right skill from plain wording. If it does not, type the slash command, which always runs that skill.
 
 ```
 spec  ->  plan (per repo, disposable)  ->  tests that cite the spec  ->  verify
 ```
 
-`init` sets a repo up once, and `check` validates your files (fast enough for CI).
+The CLI has two commands. `init` sets a repo up once, and `check` validates your files and that every scenario has a test (fast enough for CI).
 
 ## Install
 
@@ -44,14 +47,57 @@ Until it is published, run `npm link` in a clone of this repository.
 
 ## Quick start
 
-```bash
-specline init                    # scaffold specline/ and install the Claude Code skills
-specline new password-reset      # create a starter spec, then fill in every TODO
-specline check                   # validate it
-specline plan password-reset     # writes plan.md; your agent follows it
-# tell your agent: "Implement the plan specline/specs/password-reset/plan.md"
-specline verify password-reset   # does every scenario have a test?
-```
+Run these in your project, with your agent (Claude Code) open in the same folder. If the agent does not pick up a skill from your wording, type its slash command instead (`/specline-new`, `/specline-plan` or `/specline-verify`).
+
+1. **Set up the repo, once.**
+
+   ```bash
+   specline init
+   ```
+
+   This creates `specline/standards/` and installs the skills into `.claude/skills/`. The default setup is a monorepo. For separate backend, frontend and specs repos, see [Setups](docs/setups.md).
+
+2. **Edit your standards.** Open the files in `specline/standards/` and fill in your stack and conventions. Delete what does not apply. Every plan must follow them.
+
+3. **Write the spec.**
+
+   Tell your agent:
+
+   > Write a spec for password reset
+
+   The `specline-new` skill asks what it needs and writes `specline/specs/password-reset/spec.md`, then runs `specline check` until it is clean. Read it and fix anything wrong: the spec is the one artifact you keep.
+
+4. **Plan it.**
+
+   Tell your agent:
+
+   > Plan password-reset
+
+   The `specline-plan` skill reads the spec, your standards and your code, and generates `specline/specs/password-reset/plan.md`. Read it, especially any Deviations from your standards. A plan is disposable: ask for a new one when the spec or the code changes.
+
+5. **Implement it.**
+
+   Tell your agent:
+
+   > Implement the plan specline/specs/password-reset/plan.md
+
+   The plan starts with one test per scenario, each citing its id as `specline: <id>`, and ends by running the full test suite.
+
+6. **Check it.**
+
+   ```bash
+   specline check
+   ```
+
+   This validates the specs and confirms that every scenario is cited by a test. It is fast and offline, so it also suits CI. It does not run your tests, so passing `check` does not prove the spec is implemented. That proof comes from running your test suite, either yourself or through the verify skill in the next step.
+
+7. **Verify it.**
+
+   Tell your agent:
+
+   > Verify password-reset
+
+   The `specline-verify` skill reads each cited test and the code, runs the test suite and checks the changes against your standards. It reports what to fix, and says "Ready" only when every scenario is verified and the tests pass.
 
 ## Learn more
 

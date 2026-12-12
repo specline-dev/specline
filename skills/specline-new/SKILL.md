@@ -1,13 +1,13 @@
 ---
 name: specline-new
-description: Create a new specline spec for a capability. Use when the user wants to write, add or draft a spec, requirements or scenarios for a feature in a project that has a specline/ folder, or says "specline new". Interviews the user, runs "specline new", fills in the spec, and validates it with "specline check". Does not plan or write code.
+description: Create a new specline spec for a capability. Use when the user wants to write, add or draft a spec, requirements or scenarios for a feature in a project that has a specline/ folder, or says "specline new". Interviews the user, writes the spec, and validates it with "specline check". Does not plan or write code.
 ---
 
 # Create a specline spec
 
 Turn the user's idea into a complete, valid `specline/specs/<capability>/spec.md`.
 
-**Planning boundary:** this skill writes one spec file and nothing else. Do not generate a plan, write code, or edit other specs. When the spec is done, stop and tell the user the next step is `specline plan <capability>`, run from each code repo that implements it.
+**Planning boundary:** this skill writes one spec file and nothing else. Do not generate a plan, write code, or edit other specs. When the spec is done, stop and tell the user the next step is to ask the agent to plan it (the `specline-plan` skill), from each code repo that implements it.
 
 ## Steps
 
@@ -17,21 +17,39 @@ Turn the user's idea into a complete, valid `specline/specs/<capability>/spec.md
 
 3. **Choose the name.** Name the durable behavior in kebab-case (`password-reset`, not `add-search-endpoint`). List the existing specs first. If one covers the same behavior, read it and offer to extend it instead of creating a near-duplicate.
 
-4. **Create the file.** Run `specline new <capability>` (add the project directory as the last argument when working on another repo).
+4. **Create the file.** Write `specline/specs/<capability>/spec.md`, or `<specs path>/specline/specs/<capability>/spec.md` when `specline/config.json` has a `specs` path. Start from this shape, and stop if the file already exists:
 
-5. **Replace every TODO.**
+   ```markdown
+   # <Title>
+
+   ## Purpose
+
+   <one or two sentences on what this capability is for>
+
+   ## Requirements
+
+   ### Requirement: <name>
+   The system SHALL <one specific, observable behavior>.
+
+   #### Scenario: <name>
+   - **GIVEN** <starting state, optional>
+   - **WHEN** <the trigger>
+   - **THEN** <the observable outcome>
+   ```
+
+5. **Fill it in.**
    - **Purpose:** one or two sentences on what the capability is for.
    - **Requirements:** one behavior each, phrased with SHALL or MUST. Keep each short; put examples and edge cases in scenarios.
-   - **Scenarios:** each has a WHEN (or GIVEN) and a THEN that a test can check. Include the error and boundary cases, not just the happy path. Scenario names must be unique within a requirement, because they form the test ids.
-   - **Write at the product level.** A spec is independent of repositories: describe what users and clients observe, not which side (backend or frontend) implements it. Do not name classes, libraries, endpoints' implementation or UI components unless they are part of the required behavior. Which repo implements which scenario is decided later, when each repo generates its plan.
+   - **Scenarios:** each has a WHEN (or GIVEN) and a THEN that a test can check. Include the error and boundary cases, not just the happy path. Scenario names must be unique within a requirement, and so must requirement names, because they form the test ids.
+   - **Write at the product level.** A spec is independent of repositories: describe what users and clients observe, not which side (backend or frontend) implements it. Do not name classes, libraries, endpoints' implementation or UI components unless they are part of the required behavior. Which repo implements which scenario is decided later, when each repo plans it.
    - Do not add a `Standards:` line; it is no longer used.
 
-6. **Validate.** Run `specline check`. Fix every error and every TODO warning. Do not finish with warnings you could fix.
+6. **Validate.** Run `specline check`. Fix every error, and every warning about the spec itself. A "no plan.md yet" warning is expected at this stage.
 
-7. **Report.** Give the path, the requirement count, the scenario count, and any assumptions you made. Tell the user to review the spec, then run `specline plan <capability>` from each code repo.
+7. **Report.** Give the path, the requirement count, the scenario count, and any assumptions you made. Tell the user to review the spec, then ask the agent to plan it from each code repo.
 
 ## Guardrails
 
-- Never overwrite an existing spec; `specline new` refuses, and so should you.
+- Never overwrite an existing spec.
 - Do not invent requirements the user did not ask for. If something seems missing, ask or list it as a question.
 - If the user's request contains several unrelated behaviors, propose splitting them into separate specs.

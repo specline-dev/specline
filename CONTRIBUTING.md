@@ -38,7 +38,7 @@ A new command, flag, config key or markdown file has to earn its place. Before y
 5. **Update the docs** if behavior changes: `README.md` for the pitch, `docs/` for details.
 6. **Open the PR** and describe what changed and why. Link the issue.
 
-PRs are squash-merged, so the PR title becomes the commit message. Write it in the imperative, for example `Fix plan crash when specs folder is empty`.
+PRs are squash-merged, so the PR title becomes the commit message. Write it in the imperative, for example `Fix check crash when specs folder is empty`.
 
 ## Code guidelines
 
