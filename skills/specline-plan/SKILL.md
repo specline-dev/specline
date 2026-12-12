@@ -11,7 +11,7 @@ Turn a spec into an implementation plan for this repository that follows its sta
 
 ## Steps
 
-1. **Pick the capability.** Use the one the user named, or list the specs and ask. Confirm a `specline/` folder exists; if not, tell the user to run `specline init` and stop. Planning runs from a code repo, not from a specs-only repo (`"role": "specs"` in `specline/config.json`).
+1. **Pick the capability.** Use the one the user named, or list the specs and ask. Confirm a `specline/` folder exists; if not, tell the user to run `specline init` and stop. Planning runs from a code repo, not from a specs-only repo (`"role": "specs"` in `specline/config.json`). That config file is optional and usually absent; read it only if `ls specline` lists it, never `cat` it blindly.
 
 2. **Read the spec.** It is at `specline/specs/<capability>/spec.md`, or in the specs repo when `specline/config.json` has a `specs` path (relative to this repo's root). Run `specline check` first; if the spec has errors, fix them with the user before planning. A spec describes the whole product and never says which repository does what.
 

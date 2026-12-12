@@ -11,7 +11,7 @@ Turn the user's idea into a complete, valid `specline/specs/<capability>/spec.md
 
 ## Steps
 
-1. **Check the project.** Confirm a `specline/` folder exists. If it is missing, tell the user to run `specline init` and stop. `specline/config.json` is optional: without it, specs are local. If it has a `specs` path, the spec will be created in that specs repo; say so. If the `specs/` folder is missing (for example after a git clone, since git does not keep empty folders), create it; do not treat its absence as an error.
+1. **Check the project.** Confirm a `specline/` folder exists. If it is missing, tell the user to run `specline init` and stop. `specline/config.json` is optional and usually absent: without it, specs are local. Never `cat` it blindly (a missing file makes the command fail); read it only if `ls specline` lists it. If it has a `specs` path, the spec will be created in that specs repo; say so. If the `specs/` folder is missing (for example after a git clone, since git does not keep empty folders), create it; do not treat its absence as an error.
 
 2. **Understand the request.** If the user has not said what the capability does, ask. Ask only about things that change the requirements: who uses it, what the observable behavior is, what is out of scope, and error cases. Make a sensible assumption for anything minor and say so.
 
