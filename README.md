@@ -27,7 +27,7 @@ You ask your agent, and the skills that `specline init` installs do the work:
 | just ask your agent | "Implement the plan specline/specs/password-reset/plan.md" | code, tests first |
 | `/specline-verify password-reset` | "Verify password-reset" | proof it is implemented and tested |
 
-A slash command always runs that skill. Plain wording usually works too, because your agent picks the skill that matches.
+A slash command always runs that skill. Plain wording usually works too, because your agent picks the skill that matches. specline works with Claude Code, Cursor, Codex CLI and Gemini CLI: Codex invokes a skill as `$specline-new` instead of `/specline-new`, and Gemini CLI has no slash command, so ask in plain words. See [Skills](docs/skills.md).
 
 ```
 spec  ->  plan (per repo, disposable)  ->  tests that cite the spec  ->  verify
@@ -47,7 +47,7 @@ Until it is published, run `npm link` in a clone of this repository.
 
 ## Quick start
 
-Run these in your project, with your agent (Claude Code) open in the same folder. Each step shows the slash command, which always runs the skill, and the plain wording that usually works too.
+Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Gemini CLI) open in the same folder. Each step shows the slash command, which always runs the skill, and the plain wording that usually works too.
 
 1. **Set up the repo, once.**
 
@@ -55,7 +55,7 @@ Run these in your project, with your agent (Claude Code) open in the same folder
    specline init
    ```
 
-   This creates `specline/standards/` and installs the skills into `.claude/skills/`. The default setup is a monorepo. For separate backend, frontend and specs repos, see [Setups](docs/setups.md).
+   This creates `specline/standards/` and installs the skills into `.claude/skills/` (Claude Code) and `.agents/skills/` (Cursor, Codex, Gemini CLI). The default setup is a monorepo. For separate backend, frontend and specs repos, see [Setups](docs/setups.md).
 
 2. **Edit your standards.** Open the files in `specline/standards/` and fill in your stack and conventions. Delete what does not apply. Every plan must follow them.
 

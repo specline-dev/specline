@@ -1,8 +1,17 @@
 # Skills
 
-`init` installs Claude Code skills into the repo's `.claude/skills/` (a specs-only repo gets only `specline-new`, so whoever owns the specs can write them there without a code repo; the plan and verify skills need standards, plans and tests, which only code repos have). Your agent follows the skill, and the skills use `specline check` for the mechanical facts. `init` never overwrites a skill file you changed; pass `--no-skills` to skip them.
+`init` installs the skills twice, as identical copies: into `.claude/skills/` for Claude Code, and into `.agents/skills/` for Cursor, Codex CLI and Gemini CLI (a specs-only repo gets only `specline-new`, so whoever owns the specs can write them there without a code repo; the plan and verify skills need standards, plans and tests, which only code repos have). Your agent follows the skill, and the skills use `specline check` for the mechanical facts. `init` never overwrites a skill file you changed; pass `--no-skills` to skip them.
 
-Run a skill by typing its slash command, such as `/specline-plan password-reset`, which always runs it. Plain wording such as "Plan password-reset" usually works too, because your agent picks the skill that matches.
+Run a skill by naming it. Plain wording such as "Plan password-reset" usually works in every tool, because your agent picks the skill that matches. To run one explicitly:
+
+| Tool | Folder it reads | Run a skill |
+|---|---|---|
+| Claude Code | `.claude/skills/` | `/specline-plan password-reset` |
+| Cursor | `.agents/skills/` | `/specline-plan password-reset` |
+| Codex CLI | `.agents/skills/` | `$specline-plan password-reset` |
+| Gemini CLI | `.agents/skills/` | no slash command: ask in plain words, and approve the skill when it asks. Project skills load only in a trusted folder |
+
+These folders and commands come from community guides, not from each tool's official documentation, and the tools change quickly. If a skill is not found, check your tool's documentation for where it looks for project skills, and copy the folders from `skills/` there.
 
 | Skill | What it does |
 |---|---|
@@ -10,4 +19,4 @@ Run a skill by typing its slash command, such as `/specline-plan password-reset`
 | `/specline-plan` | Reads the spec, this repo's standards and its code, and writes `plan.md`: steps (tests first, a full test run last), a scenario-to-test table, the scenarios not in this repo, and any deviations from the standards. It stops before any code. |
 | `/specline-verify` | Runs `specline check`, then judges the work: it reads each cited test and the code and marks the scenario **verified**, **weak test** (cites it but doesn't assert the outcome) or **diverges**; runs the test suite; and checks the changed files against the standards. It reports **Must fix**, **Should fix** and **Suggestions** with `file:line`, and says "Ready" only if every applicable scenario is verified and the tests passed. It reports and changes nothing. |
 
-To make them available in every project, copy the folders from `skills/` into `~/.claude/skills/`.
+To make them available in every project, copy the folders from `skills/` into your tool's user-level skills folder, such as `~/.claude/skills/` for Claude Code.

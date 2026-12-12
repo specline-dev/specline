@@ -7,7 +7,7 @@ const HELP = `specline - minimalist spec-driven development
 
 Usage:
   specline init [dir] [--setup S] [--specs PATH] [--no-skills]
-                          Scaffold specline/ for a setup and install the Claude Code skills:
+                          Scaffold specline/ for a setup and install the agent skills:
                             monorepo (default)  backend + frontend + shared rules
                             specs               a specs-only repo (recommended for two repos)
                             backend | frontend  a code repo; --specs points it at the specs repo

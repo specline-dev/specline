@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 const PACKAGE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATES = join(PACKAGE, 'templates');
 const SKILLS = join(PACKAGE, 'skills');
+/** Where agents look for project skills: Claude Code reads .claude/skills; Cursor, Codex and Gemini CLI read .agents/skills. */
+const SKILL_DIRS = ['.claude/skills', '.agents/skills'];
 
 /**
  * monorepo:  one specline/ for backend and frontend, plus shared cross-cutting rules.
@@ -29,8 +31,8 @@ function* walk(dir) {
 /**
  * Copies templates/ into <root>/specline/ for the chosen setup. Never overwrites
  * existing files. `options.specs` (backend/frontend only) points this repo at a
- * separate specs repo, so no local specs are scaffolded. Also installs the Claude Code
- * skills into .claude/skills/ (not for options.skills === false). Returns a process exit code.
+ * separate specs repo, so no local specs are scaffolded. Also installs the skills into
+ * .claude/skills/ and .agents/skills/ (not for options.skills === false). Returns a process exit code.
  */
 export function init(rootArg = '.', setup = 'monorepo', options = {}) {
   const definition = SETUPS[setup];
@@ -82,9 +84,11 @@ export function init(rootArg = '.', setup = 'monorepo', options = {}) {
   if (config) write('config.json', `${JSON.stringify(config, null, 2)}\n`);
 
   if (options.skills !== false) {
-    for (const name of definition.skills) {
-      const rel = `${name}/SKILL.md`;
-      write(rel, readFileSync(join(SKILLS, rel)), join(root, '.claude', 'skills'), `.claude/skills/${rel}`);
+    for (const dir of SKILL_DIRS) {
+      for (const name of definition.skills) {
+        const rel = `${name}/SKILL.md`;
+        write(rel, readFileSync(join(SKILLS, rel)), join(root, dir), `${dir}/${rel}`);
+      }
     }
   }
 

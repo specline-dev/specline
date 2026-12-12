@@ -394,24 +394,31 @@ test('check skips the test check for a spec that has errors', async () => {
 test('init installs the skills for the setup, never overwrites them, and can opt out', async () => {
   const code = tmp();
   await quiet(() => init(code, 'backend'));
-  for (const name of ['specline-new', 'specline-plan', 'specline-verify']) {
-    assert.ok(existsSync(join(code, '.claude/skills', name, 'SKILL.md')), name);
+  for (const dir of ['.claude/skills', '.agents/skills']) {
+    for (const name of ['specline-new', 'specline-plan', 'specline-verify']) {
+      assert.ok(existsSync(join(code, dir, name, 'SKILL.md')), `${dir}/${name}`);
+    }
   }
 
   const specsRepo = tmp();
   await quiet(() => init(specsRepo, 'specs'));
-  assert.ok(existsSync(join(specsRepo, '.claude/skills/specline-new/SKILL.md')));
-  assert.ok(!existsSync(join(specsRepo, '.claude/skills/specline-plan')));
-  assert.ok(!existsSync(join(specsRepo, '.claude/skills/specline-verify')));
+  for (const dir of ['.claude/skills', '.agents/skills']) {
+    assert.ok(existsSync(join(specsRepo, dir, 'specline-new/SKILL.md')), dir);
+    assert.ok(!existsSync(join(specsRepo, dir, 'specline-plan')), dir);
+    assert.ok(!existsSync(join(specsRepo, dir, 'specline-verify')), dir);
+  }
 
   const skillFile = join(code, '.claude/skills/specline-new/SKILL.md');
   writeFileSync(skillFile, 'mine');
   await quiet(() => init(code, 'backend'));
   assert.equal(read(code, '.claude/skills/specline-new/SKILL.md'), 'mine');
+  const shipped = readFileSync(fileURLToPath(new URL('../skills/specline-new/SKILL.md', import.meta.url)), 'utf8');
+  assert.equal(read(code, '.agents/skills/specline-new/SKILL.md'), shipped); // same skill in both folders
 
   const bare = tmp();
   await quiet(() => init(bare, 'backend', { skills: false }));
   assert.ok(!existsSync(join(bare, '.claude')));
+  assert.ok(!existsSync(join(bare, '.agents')));
 });
 
 // ---- cli -----------------------------------------------------------------

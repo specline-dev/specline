@@ -50,15 +50,16 @@ Plan and verify from a code repo. Both read the spec from the specs repo and eve
 
 ## Working across repos
 
-`check` accepts another repo's directory, for example `specline check ../acme-web` from a backend session. An agent that plans or writes code in another repo must be allowed to read and write it (in Claude Code, add the directory to the session).
+`check` accepts another repo's directory, for example `specline check ../acme-web` from a backend session. An agent that plans or writes code in another repo must be allowed to read and write it (for example, in Claude Code add the directory to the session).
 
 ## Layout
 
 ```
-.claude/skills/
-  specline-new/SKILL.md      installed by init
-  specline-plan/SKILL.md     installed by init (code repos)
-  specline-verify/SKILL.md   installed by init (code repos)
+.claude/skills/                 Claude Code
+.agents/skills/                Cursor, Codex CLI, Gemini CLI (the same files)
+  specline-new/SKILL.md        installed by init
+  specline-plan/SKILL.md       installed by init (code repos)
+  specline-verify/SKILL.md     installed by init (code repos)
 specline/
   config.json                optional: { "specs", "role" }
   standards/                 rules every plan must follow (code repos only)

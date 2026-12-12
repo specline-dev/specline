@@ -4,7 +4,7 @@ Both commands accept an optional project directory as the last argument, for exa
 
 | Command | What it does | Exit code 1 when |
 |---|---|---|
-| `init [dir] [--setup S] [--specs PATH] [--no-skills]` | Scaffolds `specline/` for a [setup](setups.md) and installs the Claude Code [skills](skills.md) into `.claude/skills/`. Never overwrites existing files. | the setup is unknown, or `--specs` is used with a setup that can't take it |
+| `init [dir] [--setup S] [--specs PATH] [--no-skills]` | Scaffolds `specline/` for a [setup](setups.md) and installs the [skills](skills.md) into `.claude/skills/` and `.agents/skills/`. Never overwrites existing files. | the setup is unknown, or `--specs` is used with a setup that can't take it |
 | `check [dir]` | Validates the folder structure and every spec. For each capability that has a `plan.md`, also checks that every scenario is cited by a test. Fast and offline; safe for CI and pre-commit. | any error is found (warnings do not fail) |
 
 Writing specs, planning and verifying are done by your agent through the [skills](skills.md), not by commands.
