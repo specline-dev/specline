@@ -1,6 +1,6 @@
 # Skills
 
-`init` installs Claude Code skills into the repo's `.claude/skills/` (a specs-only repo gets only `specline-new`). Your agent follows the skill, and the skills use `specline check` for the mechanical facts. `init` never overwrites a skill file you changed; pass `--no-skills` to skip them.
+`init` installs Claude Code skills into the repo's `.claude/skills/` (a specs-only repo gets only `specline-new`, so whoever owns the specs can write them there without a code repo; the plan and verify skills need standards, plans and tests, which only code repos have). Your agent follows the skill, and the skills use `specline check` for the mechanical facts. `init` never overwrites a skill file you changed; pass `--no-skills` to skip them.
 
 Run a skill by typing its slash command, such as `/specline-plan password-reset`, which always runs it. Plain wording such as "Plan password-reset" usually works too, because your agent picks the skill that matches.
 
