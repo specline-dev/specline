@@ -9,7 +9,7 @@ Specline is spec-driven development with one durable artifact: the spec. There i
 ## Philosophy
 
 - **The spec is the only thing worth keeping.** Plans are disposable. Have your agent rewrite them whenever the spec or the code changes.
-- **Don't redo what the agent already does.** specline does not ship commands to explore, propose, implement or archive. It supplies the three things your agent can't: your standards, your spec, and a way to verify the spec was implemented.
+- **Don't redo what the agent already does.** specline does not ship commands to explore, propose, implement or archive. It supplies the three things your agent can't: **your standards**, **your spec**, and **a way to verify the spec was implemented**.
 - **Few files, small files.** Standards are short files split by concern and by area (backend, frontend), and a plan reads only the relevant ones.
 - **Specs describe the product, not a repository.** A spec never says "backend" or "frontend". Which repo does what is decided when a plan is written.
 - **Tests are the proof.** Every scenario has an id, and every id must be cited by a test. No separate eval format.
