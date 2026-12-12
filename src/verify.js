@@ -130,5 +130,6 @@ export function verifySpec(capability, rootArg = '.') {
   }
 
   console.log(renderReport(capability, found));
+  console.log('specline does not run tests. Run your test suite to confirm they pass.');
   return found.result.missing.length > 0 || found.result.orphans.length > 0 ? 1 : 0;
 }

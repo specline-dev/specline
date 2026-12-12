@@ -17,4 +17,7 @@ agent cannot infer by reading the code. Delete what does not apply.
 
 ## Testing
 
-- <!-- component tests, end-to-end tests, what to mock -->
+- Test each scenario through what the user sees and does (render the component or drive the page), not through its internals.
+- Mock only the network edge and the clock. Never mock your own components or hooks.
+- Use a unit test when the rule lives in one function, such as a formatter or validator.
+- <!-- test tools: component test runner, end-to-end tool -->

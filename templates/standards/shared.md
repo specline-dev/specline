@@ -1,7 +1,7 @@
 # Shared Standards
 
-Rules that cross the backend/frontend boundary in a monorepo. Add `shared` to a spec's
-`Standards:` line when it touches both sides. Delete what does not apply.
+Rules that cross the backend/frontend boundary in a monorepo. Every plan includes this
+file. Delete what does not apply.
 
 ## API contract
 

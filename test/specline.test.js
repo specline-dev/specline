@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { init as realInit } from '../src/init.js';
 import { buildSpecTemplate, newCapability } from '../src/new.js';
 import { check, validateSpec } from '../src/check.js';
@@ -108,7 +109,7 @@ const twoRepos = async (capability = 'password-reset', spec = SPEC_WITH_TWO) => 
 test('monorepo setup scaffolds both sides and shared rules, but no spec', async () => {
   const dir = tmp();
   await quiet(() => init(dir, 'monorepo'));
-  for (const f of ['backend/coding.md', 'backend/database.md', 'frontend/coding.md', 'shared.md']) {
+  for (const f of ['backend/coding.md', 'backend/database.md', 'backend/testing.md', 'frontend/coding.md', 'shared.md']) {
     assert.ok(existsSync(join(dir, 'specline/standards', f)), f);
   }
   assert.ok(!existsSync(join(dir, 'specline/config.json')));
@@ -242,6 +243,11 @@ test('duplicate requirement names are an error', () => {
   assert.ok(validateSpec(text).some((i) => /duplicate/.test(i.message)));
 });
 
+test('requirement names that differ only in punctuation or case are an error (same id)', () => {
+  const text = `${VALID}\n### Requirement: WORKS!\nThe system SHALL work again.\n\n#### Scenario: Again\n- **WHEN** x\n- **THEN** y\n`;
+  assert.ok(validateSpec(text).some((i) => /duplicate requirement/.test(i.message)));
+});
+
 test('duplicate scenario names within a requirement are an error', () => {
   const text = SPEC_WITH_TWO.replace('Fresh link accepted', 'Expired link rejected');
   assert.ok(validateSpec(text).some((i) => /duplicate scenario/.test(i.message)));
@@ -317,11 +323,11 @@ test('project tree skips ignored directories and truncates', () => {
 
 // ---- standards selection -------------------------------------------------
 
-const ALL = ['backend/coding', 'backend/database', 'frontend/coding', 'shared'].map((name) => ({ name, text: name }));
+const ALL = ['backend/coding', 'backend/database', 'backend/testing', 'frontend/coding', 'shared'].map((name) => ({ name, text: name }));
 
 test('selectStandards takes the side plus flat files by default', () => {
   const { standards } = selectStandards(ALL, 'backend');
-  assert.deepEqual(standards.map((s) => s.name), ['backend/coding', 'backend/database', 'shared']);
+  assert.deepEqual(standards.map((s) => s.name), ['backend/coding', 'backend/database', 'backend/testing', 'shared']);
 });
 
 test('selectStandards narrows by bare name, full name and reports unknown', () => {
@@ -428,6 +434,8 @@ test('plan prompt lists scenario ids, the project tree and the citation rule', (
   assert.match(prompt, /password-reset\/link-expiry\/expired-link-rejected/);
   assert.match(prompt, /specline: <id>/);
   assert.match(prompt, /<project-tree>/);
+  assert.match(prompt, /## Scenario tests/);
+  assert.match(prompt, /last step runs this repository's full test suite/);
 });
 
 // ---- verify ---------------------------------------------------------
@@ -486,6 +494,12 @@ test('verify checks this repo tests against the spec in the specs repo', async (
 
   writeFileSync(testFile, '// specline: password-reset/link-expiry/gone\n');
   assert.equal(await quiet(() => verifySpec('password-reset', code)), 1);
+});
+
+test('verify reminds that it does not run the tests', async () => {
+  const { code } = await twoRepos();
+  const result = cli('verify', 'password-reset', code);
+  assert.match(result.stdout, /specline does not run tests/);
 });
 
 test('verify skips scenarios the plan puts under "Not in this repo"', async () => {
@@ -581,7 +595,7 @@ test('a plan.md that is still the prompt is warned about by check and ignored by
 
 // ---- cli and gap-aware plans ---------------------------------------------
 
-const cli = (...args) => spawnSync(process.execPath, [join(import.meta.dirname, '../src/cli.js'), ...args], { encoding: 'utf8' });
+const cli = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('../src/cli.js', import.meta.url)), ...args], { encoding: 'utf8' });
 
 test('cli: --help works per command, unknown flags fail, retired names are rejected', async () => {
   assert.match(cli('check', '--help').stdout, /Usage: specline check/);

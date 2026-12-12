@@ -40,7 +40,7 @@ Write the plan to ${planPath}. That file currently holds these instructions: rep
 2. The spec is the source of truth for behavior. It describes the whole product and does not say which repository implements what. Plan only the part that belongs in ${repoPart}, decided from the spec, the standards and the existing code. Do not add behavior the spec does not describe, and do not drop any that belongs here.
 3. Read the existing code before planning. Reuse what exists, and ground each step in real files and names. Do not invent structure the project does not have. The project tree below is a starting point, not a substitute for reading the code.
 4. Order the steps by dependency, each small enough for one pull request.
-5. Tests come first: the first step writes one test per scenario that ${repoPart} implements, before any implementation. Each test must cite its scenario id exactly as \`specline: <id>\` (in a display name, annotation or comment) so "specline verify ${capability}" can find it. The scenario ids are listed below.${
+5. Tests come first: the first step writes one test per scenario that ${repoPart} implements, before any implementation. Each test must cite its scenario id exactly as \`specline: <id>\` (in a display name, annotation or comment) so "specline verify ${capability}" can find it. The scenario ids are listed below. The last step runs this repository's full test suite (find the command in its build files) and fixes failures: the capability is done only when every test passes. specline does not run tests, so say in the plan which command to run.${
     anyTested
       ? `
 6. Some scenarios already have tests here (see test-status). Do not re-plan work that exists: plan new tests and code only for scenarios marked NO TEST YET, and for tested ones read the cited test and add a step only if it no longer matches the spec's scenario. List the existing tests in the coverage table.`
@@ -51,7 +51,7 @@ Write the plan to ${planPath}. That file currently holds these instructions: rep
 
 - "# Plan: ${capability}"
 - "## Steps": numbered, each naming the files it touches
-- "## Scenario coverage": a table mapping each scenario id this repository implements to the test that covers it
+- "## Scenario tests": a table mapping each scenario id this repository implements to the test that covers it
 - "## Not in this repo": the scenario ids this repository does not implement, one per line, or "None". verify treats these as not applicable here.
 - "## Deviations": conflicts with the standards, or "None"
 

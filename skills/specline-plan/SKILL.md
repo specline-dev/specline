@@ -22,6 +22,7 @@ Turn a spec into an implementation plan for this repository that follows its sta
    - read the existing code before planning, and ground each step in real files
    - plan only what belongs in this repository, and list the other scenarios under Not in this repo
    - make the first step the tests, one per scenario, each citing `specline: <id>`
+   - make the last step running this repository's full test suite (name the command), since specline does not run tests
 
 4. **Replace the file.** Overwrite `plan.md` entirely with the plan, in the format the prompt gives. Leave no part of the prompt behind, since `check` warns while the prompt remains.
 

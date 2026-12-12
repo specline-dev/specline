@@ -34,6 +34,7 @@ The prompt contains the instructions, the standards, a trimmed project file tree
 - plan only what belongs in this repo, and list the other scenarios under "Not in this repo"
 - read the existing code first
 - write the tests before the implementation, each citing its scenario id
+- end with a step that runs the full test suite, and treat the capability as done only when it passes
 - write `plan.md` with steps, a scenario-to-test table, the scenarios not in this repo, and the deviations
 
 **Changing a spec later.** When some scenarios already have tests, the prompt includes their status and tells the agent to plan only the scenarios with no test yet, and to touch a tested one only if its test no longer matches the spec. Edit the spec, then run `specline plan <capability> --force`.
@@ -52,6 +53,6 @@ A test cites a scenario with `specline: <id>` anywhere in a source file (display
 void expiredLinkRejected() { ... }
 ```
 
-Output lists each scenario as `ok`, `MISSING` (with the exact line to add) or `n/a`, and flags `ORPHAN` citations. A scenario is `n/a` when this repo's `plan.md` lists it under `## Not in this repo` and no test here cites it. If more than half are `n/a`, `verify` says so, because that list is written by your agent.
+Output lists each scenario as `ok`, `MISSING` (with the exact line to add) or `n/a`, and flags `ORPHAN` citations. A scenario is `n/a` when this repo's `plan.md` lists it under `## Not in this repo` and no test here cites it.
 
-This default check is fast and deterministic, so it suits CI. It proves a test cites each scenario, not that the test is meaningful or passes. Source files are found by extension (Java, Kotlin, TypeScript, JavaScript, Python, Go and others). For a real judgement, use the `specline-verify` [skill](skills.md).
+This default check is fast and deterministic, so it suits CI. It proves a test cites each scenario, not that the test is meaningful or passes. specline never runs your tests: the plan tells your agent to run the suite, and CI should run it too. Source files are found by extension (Java, Kotlin, TypeScript, JavaScript, Python, Go and others). For a real judgement, use the `specline-verify` [skill](skills.md).

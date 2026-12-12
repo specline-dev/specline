@@ -65,9 +65,10 @@ specline/
   config.json                optional: { "side", "specs", "role" }
   standards/                 rules every plan must follow (code repos only)
     backend/
-      coding.md              stack, style, data, testing
+      coding.md              stack, style, data
       architecture.md        structure, boundaries, external systems
       database.md            migrations, schema, queries
+      testing.md             how scenarios are tested, what to mock
     frontend/
       coding.md              components, state, style, testing
       architecture.md        structure, data layer, boundaries

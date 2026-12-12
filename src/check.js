@@ -71,8 +71,8 @@ export function validateSpec(text) {
   const seen = new Set();
   for (const r of requirements) {
     if (!r.name) err('requirement with an empty name');
-    if (seen.has(r.name)) err(`duplicate requirement "${r.name}"`);
-    seen.add(r.name);
+    if (seen.has(slug(r.name))) err(`duplicate requirement "${r.name}" (ids must be unique)`);
+    seen.add(slug(r.name));
 
     if (!/\b(SHALL|MUST)\b/.test(r.body.join(' '))) {
       err(`requirement "${r.name}" has no SHALL/MUST statement`);
