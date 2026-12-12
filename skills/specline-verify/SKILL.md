@@ -11,7 +11,7 @@ Judge whether this repository really implements the capability's spec: every sce
 
 ## Steps
 
-1. **Pick the capability.** Use the one the user named, or list the folders under the specs directory and ask. Confirm a `specline/` folder exists; if not, tell the user to run `specline init` and stop. Verification runs from a code repo, not from a specs-only repo (`"role": "specs"` in `specline/config.json`). That config file is optional and usually absent; read it only if `ls specline` lists it, never `cat` it blindly.
+1. **Pick the capability.** Use the one the user named, or list the folders under the specs directory and ask. Confirm a `specline/` folder exists; if not, tell the user to run `specline init` and stop. Verification runs from a code repo, not from a specs-only repo (`"role": "specs"` in `specline/config.json`). That config file is optional and usually absent; check the listing of `specline/` to see whether it exists; never `cat` or `ls` the file by name, because a missing file makes the command fail. Read it only if the listing shows it.
 
 2. **Get the facts.** Run `specline check` (add the project directory as the last argument for another repo). For each capability with a `plan.md` it lists every scenario as `ok` (with the test files that cite it) or `n/a` (not in this repo, per `plan.md`), and reports a scenario with no test, or a citation to a scenario that no longer exists, as an `ERROR`. Exit code 1 means there are errors; the output is still the facts. If the spec itself is invalid, or `plan.md` is missing, tell the user to fix that first (`specline-new`, `specline-plan`) and stop.
 
