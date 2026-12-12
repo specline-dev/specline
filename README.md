@@ -13,7 +13,8 @@ specline is spec-driven development with one durable artifact: the spec. There i
 - **Few files, small files.** Standards are short files split by concern and by side, and only the relevant ones are injected into a plan.
 - **Specs describe the product, not a repository.** A spec never says "backend" or "frontend". Which repo does what is decided when a plan is generated.
 - **Tests are the proof.** Every scenario has an id, and every id must be cited by a test. No separate eval format.
-- **Plain and small.** Plain markdown, plain JSON, zero dependencies, offline.
+- **Plain and small.** Plain markdown, plain JSON, zero dependencies, offline. Few files and a short chain of commands.
+- **Common words, no jargon.** Other frameworks coin names such as "constitution" (Spec Kit) or "steering" (Kiro) for what are essentially project rules and context. Specline says coding standards, architecture standards, spec and plan.
 
 ## The loop
 
