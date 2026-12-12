@@ -15,7 +15,7 @@ Turn a spec into an implementation plan for this repository that follows its sta
 
 2. **Read the spec.** It is at `specline/specs/<capability>/spec.md`, or in the specs repo when `specline/config.json` has a `specs` path (relative to this repo's root). Run `specline check` first; if the spec has errors, fix them with the user before planning. A spec describes the whole product and never says which repository does what.
 
-3. **Read the standards.** They are mandatory. Read every file in `specline/standards/<side>/` for this repo's side (`side` in `specline/config.json`; if it is unset and there are several sides, read them all, or ask which one), plus the flat files such as `shared.md`. Narrow them only if the user asks.
+3. **Read the standards.** They are mandatory. Read every file in `specline/standards/`: the folders (such as `backend/` or `frontend/`) and the flat files such as `shared.md`. If there are several folders (a monorepo), plan for all of them, or only the one the user names. Narrow the standards only if the user asks.
 
 4. **Read the existing code.** Reuse what exists and ground each step in real files and names. Do not invent structure the project does not have. Search for `specline:` to see which scenarios already have tests here.
 

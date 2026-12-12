@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -102,7 +102,7 @@ const twoRepos = async (capability = 'password-reset', spec = SPEC_WITH_TWO) => 
 
 // ---- init ----------------------------------------------------------------
 
-test('monorepo setup scaffolds both sides and shared rules, but no spec', async () => {
+test('monorepo setup scaffolds backend, frontend and shared rules, but no spec', async () => {
   const dir = tmp();
   await quiet(() => init(dir, 'monorepo'));
   for (const f of ['backend/coding.md', 'backend/database.md', 'backend/testing.md', 'frontend/coding.md', 'shared.md']) {
@@ -112,13 +112,13 @@ test('monorepo setup scaffolds both sides and shared rules, but no spec', async 
   assert.equal(await quiet(() => check(dir)), 0);
 });
 
-test('backend and frontend setups scaffold one side and record it in config', async () => {
+test('backend and frontend setups scaffold one folder of standards and need no config', async () => {
   const backend = tmp();
   await quiet(() => init(backend, 'backend'));
   assert.ok(existsSync(join(backend, 'specline/standards/backend/database.md')));
   assert.ok(!existsSync(join(backend, 'specline/standards/frontend')));
   assert.ok(!existsSync(join(backend, 'specline/standards/shared.md')));
-  assert.deepEqual(JSON.parse(read(backend, 'specline/config.json')), { side: 'backend' });
+  assert.ok(!existsSync(join(backend, 'specline/config.json')));
   assert.equal(await quiet(() => check(backend)), 0);
 
   const frontend = tmp();
@@ -139,7 +139,7 @@ test('specs setup scaffolds specs only and passes check without standards', asyn
 test('a code repo with --specs gets no local specs and records the path', async () => {
   const { code, specsRepo } = await twoRepos();
   assert.ok(!existsSync(join(code, 'specline/specs')));
-  assert.deepEqual(JSON.parse(read(code, 'specline/config.json')), { side: 'backend', specs: specsRepo });
+  assert.deepEqual(JSON.parse(read(code, 'specline/config.json')), { specs: specsRepo });
 });
 
 test('init rejects an unknown setup and --specs on the wrong setups', async () => {
@@ -176,8 +176,8 @@ test('loadProject resolves local specs and a specs repo, and rejects bad config'
 
   writeFileSync(join(code, 'specline/config.json'), '{ nope');
   assert.match(loadProject(code).error, /not valid JSON/);
-  writeFileSync(join(code, 'specline/config.json'), '{"side":3}');
-  assert.match(loadProject(code).error, /side/);
+  writeFileSync(join(code, 'specline/config.json'), '{"specs":3}');
+  assert.match(loadProject(code).error, /specs/);
 });
 
 // ---- check / validateSpec ------------------------------------------------
@@ -185,6 +185,14 @@ test('loadProject resolves local specs and a specs repo, and rejects bad config'
 test('check passes on a code repo pointing at a valid specs repo', async () => {
   const { code } = await twoRepos();
   assert.equal(await quiet(() => check(code)), 0);
+});
+
+test('check only warns that there are no specs yet, with or without an empty specs folder', async () => {
+  const dir = tmp();
+  await quiet(() => realInit(dir, 'backend'));
+  assert.equal(await quiet(() => check(dir)), 0);
+  rmSync(join(dir, 'specline/specs'), { recursive: true, force: true }); // as after a git clone
+  assert.equal(await quiet(() => check(dir)), 0);
 });
 
 test('check fails when the specs path does not exist', async () => {
@@ -422,8 +430,13 @@ test('cli: --help works per command, unknown flags and retired commands fail', a
   for (const retired of ['new', 'plan', 'verify']) assert.equal(cli(retired, 'example-capability', dir).status, 1, retired);
 });
 
-test('init does not copy the spec templates into the project', async () => {
-  const dir = tmp();
-  realInit(dir, 'monorepo');
-  assert.ok(!existsSync(join(dir, 'specline/specs')));
+test('init creates an empty specs folder, except when the specs live in another repo', async () => {
+  for (const setup of ['monorepo', 'backend', 'specs']) {
+    const dir = tmp();
+    await quiet(() => realInit(dir, setup));
+    assert.ok(existsSync(join(dir, 'specline/specs')), setup);
+    assert.deepEqual(readdirSync(join(dir, 'specline/specs')), [], setup);
+  }
+  const { code } = await twoRepos();
+  assert.ok(!existsSync(join(code, 'specline/specs')));
 });

@@ -1,5 +1,5 @@
 {
-  "name": "specline",
+  "name": "@specline-dev/specline",
   "version": "0.1.0",
   "description": "Minimalist spec-driven development: specs per capability, plans generated on demand.",
   "type": "module",
@@ -23,5 +23,16 @@
     "ai",
     "cli"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/specline-dev/specline.git"
+  },
+  "homepage": "https://github.com/specline-dev/specline#readme",
+  "bugs": {
+    "url": "https://github.com/specline-dev/specline/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

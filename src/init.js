@@ -8,13 +8,13 @@ const SKILLS = join(PACKAGE, 'skills');
 
 /**
  * monorepo:  one specline/ for backend and frontend, plus shared cross-cutting rules.
- * backend / frontend: one code repo; scaffolds only that side's standards.
+ * backend / frontend: one code repo; scaffolds only that folder of standards.
  * specs:     a specs-only repo (recommended for a two-repo project): no standards.
  */
 export const SETUPS = {
   monorepo: { skip: [], config: null, skills: ['specline-new', 'specline-plan', 'specline-verify'] },
-  backend: { skip: ['standards/frontend/', 'standards/shared.md'], config: { side: 'backend' }, skills: ['specline-new', 'specline-plan', 'specline-verify'] },
-  frontend: { skip: ['standards/backend/', 'standards/shared.md'], config: { side: 'frontend' }, skills: ['specline-new', 'specline-plan', 'specline-verify'] },
+  backend: { skip: ['standards/frontend/', 'standards/shared.md'], config: null, skills: ['specline-new', 'specline-plan', 'specline-verify'] },
+  frontend: { skip: ['standards/backend/', 'standards/shared.md'], config: null, skills: ['specline-new', 'specline-plan', 'specline-verify'] },
   specs: { skip: ['standards/'], config: { role: 'specs' }, skills: ['specline-new'] },
 };
 
@@ -50,7 +50,7 @@ export function init(rootArg = '.', setup = 'monorepo', options = {}) {
   }
 
   const skip = definition.skip;
-  const config = definition.config ? { ...definition.config, ...(options.specs ? { specs: options.specs } : {}) } : null;
+  const config = definition.config || options.specs ? { ...definition.config, ...(options.specs ? { specs: options.specs } : {}) } : null;
   const target = join(root, 'specline');
   let created = 0;
   let skipped = 0;
@@ -73,6 +73,11 @@ export function init(rootArg = '.', setup = 'monorepo', options = {}) {
     const rel = relative(TEMPLATES, file).replaceAll('\\', '/');
     if (skip.some((prefix) => rel.startsWith(prefix))) continue;
     write(rel, readFileSync(file));
+  }
+  if (!options.specs && !existsSync(join(target, 'specs'))) {
+    mkdirSync(join(target, 'specs'), { recursive: true });
+    console.log('  create  specline/specs/');
+    created++;
   }
   if (config) write('config.json', `${JSON.stringify(config, null, 2)}\n`);
 

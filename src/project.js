@@ -5,7 +5,6 @@ import { join, resolve } from 'node:path';
  * Resolves where things live for the project at <rootArg>.
  *
  * specline/config.json (optional):
- *   { "side": "backend" }              which side this repo implements
  *   { "specs": "../acme-specs" }  specs live in another repo (path from this repo's root)
  *   { "role": "specs" }                this repo only holds specs, no standards or plans
  *
@@ -25,9 +24,6 @@ export function loadProject(rootArg = '.') {
       return { error: `specline/config.json is not valid JSON: ${e.message}` };
     }
   }
-  if (config.side !== undefined && (typeof config.side !== 'string' || !config.side)) {
-    return { error: 'specline/config.json: "side" must be a folder name under standards/, e.g. "backend".' };
-  }
   if (config.specs !== undefined && typeof config.specs !== 'string') {
     return { error: 'specline/config.json: "specs" must be a path string.' };
   }
@@ -40,7 +36,6 @@ export function loadProject(rootArg = '.') {
     root,
     base,
     config,
-    side: config.side ?? null,
     isSpecsRepo: config.role === 'specs',
     usesSpecsRepo: Boolean(config.specs),
     specsDir: join(specsRoot, 'specline', 'specs'),

@@ -13,4 +13,4 @@ file. Delete what does not apply.
 
 ## Naming and terminology
 
-- <!-- domain terms used identically on both sides -->
+- <!-- domain terms used identically in backend and frontend -->

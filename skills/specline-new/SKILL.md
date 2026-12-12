@@ -11,7 +11,7 @@ Turn the user's idea into a complete, valid `specline/specs/<capability>/spec.md
 
 ## Steps
 
-1. **Check the project.** Confirm a `specline/` folder exists. If it is missing, tell the user to run `specline init` and stop. If `specline/config.json` has a `specs` path, the spec will be created in that specs repo; say so.
+1. **Check the project.** Confirm a `specline/` folder exists. If it is missing, tell the user to run `specline init` and stop. `specline/config.json` is optional: without it, specs are local. If it has a `specs` path, the spec will be created in that specs repo; say so. If the `specs/` folder is missing (for example after a git clone, since git does not keep empty folders), create it; do not treat its absence as an error.
 
 2. **Understand the request.** If the user has not said what the capability does, ask. Ask only about things that change the requirements: who uses it, what the observable behavior is, what is out of scope, and error cases. Make a sensible assumption for anything minor and say so.
 
@@ -41,7 +41,7 @@ Turn the user's idea into a complete, valid `specline/specs/<capability>/spec.md
    - **Purpose:** one or two sentences on what the capability is for.
    - **Requirements:** one behavior each, phrased with SHALL or MUST. Keep each short; put examples and edge cases in scenarios.
    - **Scenarios:** each has a WHEN (or GIVEN) and a THEN that a test can check. Include the error and boundary cases, not just the happy path. Scenario names must be unique within a requirement, and so must requirement names, because they form the test ids.
-   - **Write at the product level.** A spec is independent of repositories: describe what users and clients observe, not which side (backend or frontend) implements it. Do not name classes, libraries, endpoints' implementation or UI components unless they are part of the required behavior. Which repo implements which scenario is decided later, when each repo plans it.
+   - **Write at the product level.** A spec is independent of repositories: describe what users and clients observe, not whether the backend or the frontend implements it. Do not name classes, libraries, endpoints' implementation or UI components unless they are part of the required behavior. Which repo implements which scenario is decided later, when each repo plans it.
    - Do not add a `Standards:` line; it is no longer used.
 
 6. **Validate.** Run `specline check`. Fix every error, and every warning about the spec itself. A "no plan.md yet" warning is expected at this stage.

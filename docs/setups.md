@@ -13,7 +13,7 @@ No setup scaffolds a spec. Ask your agent to write one (the `specline-new` skill
 
 ## Monorepo
 
-One `specline/` holds the specs and both sides' standards. A plan covers all sides by default; set `"side"` in `specline/config.json`, or ask the agent to plan one side, to narrow it.
+One `specline/` holds the specs and both the backend and frontend standards. A plan covers both by default; ask your agent to plan just one to narrow it.
 
 ## Two repos: a separate specs repo (recommended)
 
@@ -32,13 +32,13 @@ specline init --setup frontend --specs ../acme-specs
 Each code repo's `specline/config.json` then says where the specs are:
 
 ```json
-{ "side": "backend", "specs": "../acme-specs" }
+{ "specs": "../acme-specs" }
 ```
 
 | Artifact | Home |
 |---|---|
 | Specs | the specs repo |
-| Standards | each code repo, for its own side |
+| Standards | each code repo, for its own part (backend or frontend) |
 | Plans (`specline/specs/<capability>/plan.md`) | each code repo |
 | Tests, which cite scenario ids | each code repo |
 
@@ -56,7 +56,7 @@ Plan and verify from a code repo. Both read the spec from the specs repo and eve
   specline-plan/SKILL.md     installed by init (code repos)
   specline-verify/SKILL.md   installed by init (code repos)
 specline/
-  config.json                optional: { "side", "specs", "role" }
+  config.json                optional: { "specs", "role" }
   standards/                 rules every plan must follow (code repos only)
     backend/
       coding.md              stack, style, data
@@ -74,4 +74,4 @@ specline/
       plan.md                this repo's plan, written by your agent from the spec
 ```
 
-`config.json` keys: `side` (which standards folder this repo implements), `specs` (path to the specs repo), `role` (`"specs"` for a specs-only repo).
+`config.json` keys: `specs` (path to the specs repo) and `role` (`"specs"` for a specs-only repo). `init` writes the file only when it needs one.

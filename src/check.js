@@ -136,13 +136,9 @@ export function check(rootArg = '.') {
   let capabilities = 0;
   let citations = null; // scanned once, and only if some capability has a plan
   if (!existsSync(specsDir)) {
-    report(
-      'error',
-      'specs',
-      usesSpecsRepo
-        ? `specs folder not found: ${specsDir} (check "specs" in specline/config.json)`
-        : 'specline/specs: folder is missing',
-    );
+    // A new repo has no specs folder until the first spec is written; a wrong "specs" path is a mistake.
+    if (usesSpecsRepo) report('error', 'specs', `specs folder not found: ${specsDir} (check "specs" in specline/config.json)`);
+    else report('warning', 'specs', 'no specs yet (ask your agent to write the first spec)');
   } else {
     for (const name of readdirSync(specsDir).sort()) {
       const dir = join(specsDir, name);

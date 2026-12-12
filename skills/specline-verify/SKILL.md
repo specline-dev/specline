@@ -18,7 +18,7 @@ Judge whether this repository really implements the capability's spec: every sce
 3. **Read the inputs.**
    - The spec: `specline/specs/<capability>/spec.md`, in the specs repo when `specline/config.json` has a `specs` path (relative to this repo's root).
    - The plan: `specline/specs/<capability>/plan.md` in this repo, if it exists. If it still holds the planning prompt instead of a plan, say so and carry on without it.
-   - The standards for this repo: the files in `specline/standards/<side>/` (the side is in `config.json`) plus any flat files such as `shared.md`. In a monorepo with both sides, ask which side.
+   - The standards for this repo: the files in `specline/standards/`, including its folders (such as `backend/` or `frontend/`) and flat files such as `shared.md`. In a monorepo with several folders, ask which part to verify.
 
 4. **Judge.**
    - **Scenarios.** For each `ok` scenario, read the cited test and the code it exercises, then decide:

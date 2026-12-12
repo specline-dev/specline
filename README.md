@@ -10,24 +10,24 @@ Specline is spec-driven development with one durable artifact: the spec. There i
 
 - **The spec is the only thing worth keeping.** Plans are disposable. Have your agent rewrite them whenever the spec or the code changes.
 - **Don't redo what the agent already does.** specline does not ship commands to explore, propose, implement or archive. It supplies the three things your agent can't: your standards, your spec, and a way to verify the spec was implemented.
-- **Few files, small files.** Standards are short files split by concern and by side, and a plan reads only the relevant ones.
+- **Few files, small files.** Standards are short files split by concern and by area (backend, frontend), and a plan reads only the relevant ones.
 - **Specs describe the product, not a repository.** A spec never says "backend" or "frontend". Which repo does what is decided when a plan is written.
 - **Tests are the proof.** Every scenario has an id, and every id must be cited by a test. No separate eval format.
 - **Plain and small.** Plain markdown, plain JSON, zero dependencies, offline. Few files and a short chain of commands.
 - **Common words, no jargon.** Other frameworks coin names such as "constitution" (Spec Kit) or "steering" (Kiro) for what are essentially project rules and context. Specline says coding standards, architecture standards, spec, plan and tests.
 
-## The loop
+## Workflow
 
 You ask your agent, and the skills that `specline init` installs do the work:
 
-| You say | Or type | What you get |
+| Type | Or say | What you get |
 |---|---|---|
-| "Write a spec for password reset" | `/specline-new password reset` | the spec: what must be true |
-| "Plan password-reset" | `/specline-plan password-reset` | a plan that follows your standards |
-| "Implement the plan specline/specs/password-reset/plan.md" | | code, tests first |
-| "Verify password-reset" | `/specline-verify password-reset` | proof it is implemented and tested |
+| `/specline-new password reset` | "Write a spec for password reset" | the spec: what must be true |
+| `/specline-plan password-reset` | "Plan password-reset" | a plan that follows your standards |
+| just ask your agent | "Implement the plan specline/specs/password-reset/plan.md" | code, tests first |
+| `/specline-verify password-reset` | "Verify password-reset" | proof it is implemented and tested |
 
-Your agent normally picks the right skill from plain wording. If it does not, type the slash command, which always runs that skill.
+A slash command always runs that skill. Plain wording usually works too, because your agent picks the skill that matches.
 
 ```
 spec  ->  plan (per repo, disposable)  ->  tests that cite the spec  ->  verify
@@ -40,14 +40,14 @@ The CLI has two commands. `init` sets a repo up once, and `check` validates your
 Requires Node.js 18 or newer. No dependencies.
 
 ```bash
-npm install -g specline
+npm install -g @specline-dev/specline
 ```
 
 Until it is published, run `npm link` in a clone of this repository.
 
 ## Quick start
 
-Run these in your project, with your agent (Claude Code) open in the same folder. If the agent does not pick up a skill from your wording, type its slash command instead (`/specline-new`, `/specline-plan` or `/specline-verify`).
+Run these in your project, with your agent (Claude Code) open in the same folder. Each step shows the slash command, which always runs the skill, and the plain wording that usually works too.
 
 1. **Set up the repo, once.**
 
@@ -61,21 +61,29 @@ Run these in your project, with your agent (Claude Code) open in the same folder
 
 3. **Write the spec.**
 
-   Tell your agent:
+   Type:
 
-   > Write a spec for password reset
+   ```
+   /specline-new password reset
+   ```
+
+   Or tell your agent: *Write a spec for password reset*
 
    The `specline-new` skill asks what it needs and writes `specline/specs/password-reset/spec.md`, then runs `specline check` until it is clean. Read it and fix anything wrong: the spec is the one artifact you keep.
 
 4. **Plan it.**
 
-   Tell your agent:
+   Type:
 
-   > Plan password-reset
+   ```
+   /specline-plan password-reset
+   ```
+
+   Or tell your agent: *Plan password-reset*
 
    The `specline-plan` skill reads the spec, your standards and your code, and generates `specline/specs/password-reset/plan.md`. Read it, especially any Deviations from your standards. A plan is disposable: ask for a new one when the spec or the code changes.
 
-5. **Implement it.**
+5. **Implement it.** There is no skill for this step, because your agent already knows how.
 
    Tell your agent:
 
@@ -93,9 +101,13 @@ Run these in your project, with your agent (Claude Code) open in the same folder
 
 7. **Verify it.**
 
-   Tell your agent:
+   Type:
 
-   > Verify password-reset
+   ```
+   /specline-verify password-reset
+   ```
+
+   Or tell your agent: *Verify password-reset*
 
    The `specline-verify` skill reads each cited test and the code, runs the test suite and checks the changes against your standards. It reports what to fix, and says "Ready" only when every scenario is verified and the tests pass.
 
@@ -105,7 +117,7 @@ Run these in your project, with your agent (Claude Code) open in the same folder
 |---|---|
 | [Spec format](docs/spec-format.md) | you are writing your first spec |
 | [Commands](docs/commands.md) | you need the details of a command, flag or exit code |
-| [Skills](docs/skills.md) | you want your agent to run the loop for you |
+| [Skills](docs/skills.md) | you want your agent to run the workflow for you |
 | [Setups](docs/setups.md) | you choose a setup: specs in their own repo, specs inside a code repo, or one repo with both backend and frontend |
 
 ## Development
