@@ -15,6 +15,8 @@ Turn the user's idea into a complete, valid `specline/specs/<capability>/spec.md
 
 2. **Understand the request.** If the user has not said what the capability does, ask. Ask only about things that change the requirements: who uses it, what the observable behavior is, what is out of scope, and error cases. Make a sensible assumption for anything minor and say so.
 
+   **Existing code.** If the user wants to document behavior that already exists ("spec what we have", a capability already built), read the code and its tests first, and draft from what the code does. Describe only behavior you can point to in the code or in a test; never infer intent from names alone. Write product-level requirements and scenarios, with no file or class names. Do not put code locations in the spec: give them in your report, as a list of each scenario with the code and any existing test that backs it, and mark behavior that looks accidental or buggy as a question for the user instead of a requirement. The spec says what the product does now; the user decides what it should do.
+
 3. **Choose the name.** Name the durable behavior in kebab-case (`password-reset`, not `add-search-endpoint`). List the existing specs first. If one covers the same behavior, read it and offer to extend it instead of creating a near-duplicate.
 
 4. **Create the file.** Write `specline/specs/<capability>/spec.md`, or `<specs path>/specline/specs/<capability>/spec.md` when `specline/config.json` has a `specs` path. Start from this shape, and stop if the file already exists:
@@ -46,10 +48,10 @@ Turn the user's idea into a complete, valid `specline/specs/<capability>/spec.md
 
 6. **Validate.** Run `specline check`. Fix every error, and every warning about the spec itself. A "no plan.md yet" warning is expected at this stage.
 
-7. **Report.** Give the path, the requirement count, the scenario count, and any assumptions you made. Tell the user to review the spec, then ask the agent to plan it from each code repo.
+7. **Report.** Give the path, the requirement count, the scenario count, and any assumptions you made. Tell the user to review the spec, then ask the agent to plan it from each code repo. For a spec of existing behavior, tell them the plan will cite the existing tests rather than write new ones.
 
 ## Guardrails
 
-- Never overwrite an existing spec.
+- Never overwrite an existing spec to create a new one. To change a requirement, edit it in place and do not keep old versions, "superseded" notes or dated changelogs in the spec: git history is the record, and the spec says only what is true now.
 - Do not invent requirements the user did not ask for. If something seems missing, ask or list it as a question.
 - If the user's request contains several unrelated behaviors, propose splitting them into separate specs.

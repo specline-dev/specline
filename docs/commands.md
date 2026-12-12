@@ -23,6 +23,8 @@ void expiredLinkRejected() { ... }
 
 A capability with a written `plan.md` is one this repo implements, so for it `check` lists each scenario as `ok` (with the test files that cite it) or `n/a`, and reports an `ERROR` for a scenario no test cites, or for a citation of a scenario that is no longer in the spec. A scenario is `n/a` when `plan.md` lists it under `## Not in this repo` and no test here cites it. That is how one spec serves a backend and a frontend repo. A capability with no `plan.md` yet only gets the spec checks and a warning.
 
+**Stale plan.** `check` warns when `spec.md` changed after `plan.md` was written, because the plan may no longer match the spec. It dates a file by its last git commit, or by its modified time when the file has local changes or is not in git. Ask your agent for a new plan. Code that has moved ahead of the spec cannot be found mechanically; `specline-verify` looks for it.
+
 Source files are found by extension (Java, Kotlin, TypeScript, JavaScript, Python, Go and others), skipping folders such as `node_modules`, `target`, `build` and `specline`.
 
 **specline never runs your tests.** `check` proves a test cites each scenario, not that the test is meaningful or passes. The plan tells your agent to run the suite, and CI should run it too. For a real judgement of whether the spec is implemented, ask your agent to verify it with the `specline-verify` [skill](skills.md).

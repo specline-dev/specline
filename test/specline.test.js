@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { init as realInit } from '../src/init.js';
 import { check, validateSpec } from '../src/check.js';
 import { loadProject } from '../src/project.js';
+import { lastChanged } from '../src/modified.js';
 import { scenarioIds } from '../src/scenarios.js';
 import { compare, findCitations, notInThisRepo } from '../src/citations.js';
 
@@ -23,16 +24,19 @@ const quiet = async (fn) => {
   }
 };
 
-/** Runs fn quietly and captures what it writes to stdout. */
+/** Runs fn quietly and captures what it prints with console.log. */
 const capture = async (fn) => {
-  const chunks = [];
-  const write = process.stdout.write;
-  process.stdout.write = (c) => (chunks.push(String(c)), true);
+  const lines = [];
+  const log = console.log;
+  const error = console.error;
+  console.log = (...a) => lines.push(a.join(' '));
+  console.error = () => {};
   try {
-    const code = await quiet(fn);
-    return { code, out: chunks.join('') };
+    const code = await fn();
+    return { code, out: lines.join('\n') };
   } finally {
-    process.stdout.write = write;
+    console.log = log;
+    console.error = error;
   }
 };
 
@@ -446,4 +450,42 @@ test('init creates an empty specs folder, except when the specs live in another 
   }
   const { code } = await twoRepos();
   assert.ok(!existsSync(join(code, 'specline/specs')));
+});
+
+// ---- stale plan ----------------------------------------------------------
+
+test('check warns when the spec changed after the plan, and the warning does not fail it', async () => {
+  const code = await plannedRepo();
+  mkdirSync(join(code, 'src/test'), { recursive: true });
+  writeFileSync(
+    join(code, 'src/test/ResetTest.java'),
+    '// specline: password-reset/link-expiry/expired-link-rejected\n// specline: password-reset/link-expiry/fresh-link-accepted\n',
+  );
+  const plan = join(code, 'specline/specs/password-reset/plan.md');
+  const spec = join(loadProject(code).specsDir, 'password-reset/spec.md');
+  const now = Date.now() / 1000;
+
+  utimesSync(spec, now - 100, now - 100);
+  utimesSync(plan, now, now);
+  let result = await capture(() => check(code));
+  assert.equal(result.code, 0);
+  assert.doesNotMatch(result.out, /plan may be stale/);
+
+  utimesSync(spec, now + 100, now + 100);
+  result = await capture(() => check(code));
+  assert.equal(result.code, 0);
+  assert.match(result.out, /spec\.md changed after plan\.md was written/);
+});
+
+test('a committed file is dated by its commit, not by its modified time', () => {
+  const dir = tmp();
+  const file = join(dir, 'a.md');
+  writeFileSync(file, 'one');
+  const run = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_DATE: '2020-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2020-01-01T00:00:00Z' } });
+  if (run('init').status !== 0) return; // git is not installed
+  run('add', 'a.md');
+  run('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-m', 'one');
+  assert.equal(lastChanged(file), Date.UTC(2020, 0, 1));
+  writeFileSync(file, 'two'); // local change: dated by its modified time
+  assert.ok(lastChanged(file) > Date.UTC(2021, 0, 1));
 });
