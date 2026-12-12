@@ -37,6 +37,10 @@ Write specs at the level of the product, not a repository. A spec needs no `Stan
 
 The format is inspired by OpenSpec. It uses RFC 2119 wording (SHALL, MUST) for requirements and Given/When/Then for scenarios.
 
+## Changing a spec
+
+Edit the spec in place so it says only what is true now. Do not keep old versions, "superseded" notes or changelogs in it: `git log -p specline/specs/<capability>/spec.md` is the history, and `git blame` says when and why a requirement changed. Put the reason in the commit message.
+
 ## What `specline check` verifies
 
 - each capability folder is kebab-case and has a `spec.md`
@@ -46,7 +50,7 @@ The format is inspired by OpenSpec. It uses RFC 2119 wording (SHALL, MUST) for r
 - a code repo has a standards folder, and a repo that points at a specs repo can find it
 - for a capability with a written `plan.md`, every scenario is cited by a test, and no test cites a scenario that no longer exists (see [Commands](commands.md#check))
 
-Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, no `plan.md` yet, an empty `standards/` folder, and a leftover `Standards:` line.
+Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, no `plan.md` yet, an empty `standards/` folder, a leftover `Standards:` line, and a `spec.md` newer than its `plan.md`.
 
 ## Scenario ids
 

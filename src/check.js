@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { compare, findCitations, notInThisRepo } from './citations.js';
+import { lastChanged } from './modified.js';
 import { loadProject } from './project.js';
 import { scenarioIds, slug } from './scenarios.js';
 import { listStandards } from './standards.js';
@@ -164,6 +165,9 @@ export function check(rootArg = '.') {
         if (!existsSync(planFile)) {
           report('warning', where, 'no plan.md yet (have your agent write the plan before implementing)');
         } else if (spec) {
+          if (lastChanged(specFile) > lastChanged(planFile)) {
+            report('warning', where, 'spec.md changed after plan.md was written: the plan may be stale (ask your agent for a new plan)');
+          }
           // A written plan means this repo implements the capability: every scenario needs a test.
           citations ??= findCitations(root);
           const scenarios = scenarioIds(spec, name);

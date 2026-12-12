@@ -27,7 +27,7 @@ Turn a spec into an implementation plan for this repository that follows its sta
    - Every step complies with the standards: coding, architecture, data handling and testing. If a step would break a standard, change the step. If the spec cannot be met without breaking one, stop and list the conflict under Deviations for a human. Never deviate silently.
    - The first step writes one test per scenario this repository implements, before any implementation. Each test cites its scenario id exactly as `specline: <id>` (in a display name, annotation or comment), so `specline check` can find it.
    - The last step runs this repository's full test suite (find the command in its build files) and fixes failures. The capability is done only when every test passes. specline does not run tests, so the plan names the command.
-   - Where some scenarios already have tests, plan new tests and code only for the ones without, and for tested ones add a step only if the test no longer matches the spec. List the existing tests in the table.
+   - Where some scenarios already have tests, plan new tests and code only for the ones without, and for tested ones add a step only if the test no longer matches the spec. An existing test that covers a scenario but does not cite it yet (common when the spec was written from existing code) gets a step to add the `specline: <id>` citation, with no other change. List the existing tests in the table.
 
    Use this format:
    - `# Plan: <capability>`
