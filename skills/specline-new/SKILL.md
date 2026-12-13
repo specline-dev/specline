@@ -1,6 +1,6 @@
 ---
 name: specline-new
-description: Create a new specline spec for a capability. Use when the user wants to write, add or draft a spec, requirements or scenarios for a feature in a project that has a specline/ folder, or says "specline new". Interviews the user, writes the spec, and validates it with "specline check". Does not plan or write code.
+description: Create a new specline spec for a capability. Use when the user wants to write, add or draft a spec, requirements or scenarios for a feature in a project that has a specline/ folder, or says "specline new". Interviews the user, writes the spec, reviews it for ambiguity and gaps, and validates it with "specline check". Also use to review an existing spec. Does not plan or write code.
 ---
 
 # Create a specline spec
@@ -46,12 +46,15 @@ Turn the user's idea into a complete, valid `specline/specs/<capability>/spec.md
    - **Write at the product level.** A spec is independent of repositories: describe what users and clients observe, not whether the backend or the frontend implements it. Do not name classes, libraries, endpoints' implementation or UI components unless they are part of the required behavior. Which repo implements which scenario is decided later, when each repo plans it.
    - Do not add a `Standards:` line; it is no longer used.
 
-6. **Validate.** Run `specline check`. Fix every error, and every warning about the spec itself. In a code repo, "has no source citation" errors for the new spec are expected until it is implemented; they are not spec errors.
+6. **Review the draft.** Reread it as a skeptic and look for: ambiguous words with no measurable meaning ("quickly", "valid", "appropriate"), THEN steps a test cannot observe, requirements that conflict with each other or with another spec, and requirements with no failure scenario. Fix what the conversation already answers and ask the user about the rest. Keep the findings in the conversation or edit the spec directly; do not write a checklist or review file.
 
-7. **Report.** Give the path, the requirement count, the scenario count, and any assumptions you made. Tell the user to review the spec, then ask the agent to plan it from each code repo. For a spec of existing behavior, tell them the plan will cite the existing tests rather than write new ones.
+7. **Validate.** Run `specline check`. Fix every error, and every warning about the spec itself. In a code repo, "has no source citation" errors for the new spec are expected until it is implemented; they are not spec errors.
+
+8. **Report.** Give the path, the requirement count, the scenario count, and any assumptions you made. Tell the user to review the spec, then ask the agent to plan it from each code repo. For a spec of existing behavior, tell them the plan will cite the existing tests rather than write new ones.
 
 ## Guardrails
 
+- To review a spec that already exists, run only step 6 on it: report the findings and, if the user agrees, edit the spec in place.
 - Never overwrite an existing spec to create a new one. To change a requirement, edit it in place and do not keep old versions, "superseded" notes or dated changelogs in the spec: git history is the record, and the spec says only what is true now.
 - Do not invent requirements the user did not ask for. If something seems missing, ask or list it as a question.
 - If the user's request contains several unrelated behaviors, propose splitting them into separate specs.
