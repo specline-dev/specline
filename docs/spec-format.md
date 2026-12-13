@@ -50,9 +50,9 @@ Edit the spec in place so it says only what is true now. Do not keep old version
 - each requirement uses SHALL or MUST and has at least one scenario
 - each scenario has a THEN step, and requirement names, and scenario names within a requirement, are unique (they form the scenario ids)
 - a code repo has a standards folder, and a repo that points at a specs repo can find it
-- for a capability with a written `plan.md`, every applicable scenario is cited as `spec: <id>` in this repo's code, and no citation names a scenario that no longer exists (see [Commands](commands.md#check))
+- in a code repo, every scenario of every spec (except ids in `notInThisRepo` in `config.json`) is cited as `spec: <id>` in this repo's code, and no citation names a scenario that no longer exists (see [Commands](commands.md#check))
 
-Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, no `plan.md` yet, an empty `standards/` folder, a leftover `Standards:` line, and a `spec.md` newer than its `plan.md`.
+Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, an empty `standards/` folder, a leftover `Standards:` line, and a `spec.md` newer than its `plan.md`.
 
 ## Scenario ids
 

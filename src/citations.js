@@ -45,19 +45,8 @@ export function findCitations(root) {
   return citations;
 }
 
-/** Scenario ids listed under "## Not in this repo" in a plan. */
-export function notInThisRepo(planText) {
-  const ids = new Set();
-  let inSection = false;
-  for (const line of planText.split(/\r?\n/)) {
-    if (/^##\s/.test(line)) inSection = /^##\s+Not in this repo\s*$/i.test(line);
-    else if (inSection) for (const m of line.matchAll(new RegExp(ID, 'g'))) ids.add(m[0]);
-  }
-  return ids;
-}
-
 /**
- * Compares a spec's scenarios with the tests that cite them. Scenarios the plan lists
+ * Compares a spec's scenarios with the tests that cite them. Scenarios config.json lists
  * as not in this repo (and that no test here cites) are not applicable.
  * Pure function: returns { covered, missing, notHere, orphans }.
  */

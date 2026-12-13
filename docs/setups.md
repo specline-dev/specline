@@ -39,7 +39,7 @@ Each code repo's `specline/config.json` then says where the specs are:
 |---|---|
 | Specs | the specs repo |
 | Standards | each code repo, for its own part (backend or frontend) |
-| Plans (`specline/specs/<capability>/plan.md`) | each code repo |
+| Plans (`specline/specs/<capability>/plan.md`), disposable | each code repo |
 | Tests, which cite scenario ids | each code repo |
 
 **What the `specs` setup is for.** It prepares a folder that you have already created (and put under git) to be the specs repo: an empty `specs/` folder, a `config.json` with `{ "role": "specs" }`, and the `specline-new` skill. It does not create the repository itself, and it adds no standards, because a specs repo has none. In a specs-only repo, `check` validates only the spec format. It never looks for plans or tests.
@@ -61,7 +61,7 @@ Plan and verify from a code repo. Both read the spec from the specs repo and eve
   specline-plan/SKILL.md       installed by init (code repos)
   specline-verify/SKILL.md     installed by init (code repos)
 specline/
-  config.json                optional: { "specs", "role" }
+  config.json                optional: { "specs", "role", "notInThisRepo" }
   standards/                 rules every plan must follow (code repos only)
     backend/
       coding.md              stack, style, data
@@ -79,4 +79,4 @@ specline/
       plan.md                this repo's plan, written by your agent from the spec
 ```
 
-`config.json` keys: `specs` (path to the specs repo) and `role` (`"specs"` for a specs-only repo). `init` writes the file only when it needs one.
+`config.json` keys: `specs` (path to the specs repo), `role` (`"specs"` for a specs-only repo) and `notInThisRepo` (scenario ids that another repo implements, which `check` skips). `init` writes the file only when it needs one.

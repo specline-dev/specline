@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
  * specline/config.json (optional):
  *   { "specs": "../acme-specs" }  specs live in another repo (path from this repo's root)
  *   { "role": "specs" }                this repo only holds specs, no standards or plans
+ *   { "notInThisRepo": ["cap/req/scenario"] }  scenario ids another repo implements; check skips them
  *
  * Specs are read from `specsDir`. Standards and plans always belong to this repo.
  * Returns { error } if the config is invalid.
@@ -31,11 +32,19 @@ export function loadProject(rootArg = '.') {
     return { error: 'specline/config.json: "role" can only be "specs".' };
   }
 
+  if (
+    config.notInThisRepo !== undefined &&
+    !(Array.isArray(config.notInThisRepo) && config.notInThisRepo.every((id) => typeof id === 'string'))
+  ) {
+    return { error: 'specline/config.json: "notInThisRepo" must be a list of scenario ids.' };
+  }
+
   const specsRoot = config.specs ? resolve(root, config.specs) : root;
   return {
     root,
     base,
     config,
+    notHere: new Set(config.notInThisRepo ?? []),
     isSpecsRepo: config.role === 'specs',
     usesSpecsRepo: Boolean(config.specs),
     specsDir: join(specsRoot, 'specline', 'specs'),

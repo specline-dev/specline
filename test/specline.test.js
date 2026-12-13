@@ -10,7 +10,7 @@ import { check, validateSpec } from '../src/check.js';
 import { loadProject } from '../src/project.js';
 import { lastChanged } from '../src/modified.js';
 import { scenarioIds } from '../src/scenarios.js';
-import { compare, findCitations, notInThisRepo } from '../src/citations.js';
+import { compare, findCitations } from '../src/citations.js';
 
 const quiet = async (fn) => {
   const log = console.log;
@@ -46,6 +46,8 @@ const init = (dir, setup, options) => {
   if (code === 0 && !options?.specs) {
     mkdirSync(join(dir, 'specline/specs/example-capability'), { recursive: true });
     writeFileSync(join(dir, 'specline/specs/example-capability/spec.md'), VALID);
+    // A code repo must cite every scenario, so the example is already covered.
+    if (setup !== 'specs') writeFileSync(join(dir, 'ExampleTest.java'), '// spec: example-capability/works/happy\n');
   }
   return code;
 };
@@ -94,10 +96,13 @@ The system SHALL reject reset links older than 30 minutes.
 `;
 
 /** A specs repo containing one valid capability, and a backend repo pointing at it. */
+const CITES_BOTH =
+  '// spec: password-reset/link-expiry/expired-link-rejected\n// spec: password-reset/link-expiry/fresh-link-accepted\n';
+
 const twoRepos = async (capability = 'password-reset', spec = SPEC_WITH_TWO) => {
   const specsRepo = tmp();
   const code = tmp();
-  await quiet(() => init(specsRepo, 'specs'));
+  await quiet(() => realInit(specsRepo, 'specs'));
   mkdirSync(join(specsRepo, 'specline/specs', capability), { recursive: true });
   writeFileSync(join(specsRepo, 'specline/specs', capability, 'spec.md'), spec);
   await quiet(() => init(code, 'backend', { specs: specsRepo }));
@@ -186,8 +191,10 @@ test('loadProject resolves local specs and a specs repo, and rejects bad config'
 
 // ---- check / validateSpec ------------------------------------------------
 
-test('check passes on a code repo pointing at a valid specs repo', async () => {
+test('check passes on a code repo pointing at a valid specs repo once every scenario is cited', async () => {
   const { code } = await twoRepos();
+  assert.equal(await quiet(() => check(code)), 1);
+  writeFileSync(join(code, 'ResetTest.java'), CITES_BOTH);
   assert.equal(await quiet(() => check(code)), 0);
 });
 
@@ -299,39 +306,16 @@ test('compare reports covered, missing, not-here and orphaned scenarios', () => 
   assert.equal(withPlan.notHere.length, 1);
 });
 
-test('notInThisRepo reads only the plan section of that name', () => {
-  const plan = `# Plan: x
-
-## Steps
-
-1. password-reset/a/b mentioned here is ignored
-
-## Not in this repo
-
-- password-reset/link-expiry/fresh-link-accepted
-
-## Deviations
-
-None
-`;
-  assert.deepEqual([...notInThisRepo(plan)], ['password-reset/link-expiry/fresh-link-accepted']);
-});
-
-/** A code repo pointing at the specs repo, with a plan written for password-reset. */
-const plannedRepo = async (planText = '# Plan: password-reset\n') => {
+/** A code repo pointing at the specs repo; extra config keys are merged into specline/config.json. */
+const codeRepo = async (extraConfig = {}) => {
   const { code } = await twoRepos();
-  mkdirSync(join(code, 'specline/specs/password-reset'), { recursive: true });
-  writeFileSync(join(code, 'specline/specs/password-reset/plan.md'), planText);
+  const file = join(code, 'specline/config.json');
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), ...extraConfig }));
   return code;
 };
 
-test('check does not look for tests until a plan is written', async () => {
-  const { code } = await twoRepos();
-  assert.equal(await quiet(() => check(code)), 0);
-});
-
-test('check requires a test for every scenario once the plan exists', async () => {
-  const code = await plannedRepo();
+test('check requires a test for every scenario, with no plan needed', async () => {
+  const code = await codeRepo();
   assert.equal(await quiet(() => check(code)), 1);
 
   mkdirSync(join(code, 'src/test'), { recursive: true });
@@ -348,7 +332,7 @@ test('check requires a test for every scenario once the plan exists', async () =
 });
 
 test('check fails on a citation of a scenario that is not in the spec', async () => {
-  const code = await plannedRepo();
+  const code = await codeRepo();
   writeFileSync(
     join(code, 'ResetTest.java'),
     '// spec: password-reset/link-expiry/expired-link-rejected\n// spec: password-reset/link-expiry/fresh-link-accepted\n// spec: password-reset/link-expiry/gone\n',
@@ -356,19 +340,20 @@ test('check fails on a citation of a scenario that is not in the spec', async ()
   assert.equal(await quiet(() => check(code)), 1);
 });
 
-test('check skips scenarios the plan puts under "Not in this repo"', async () => {
-  const code = await plannedRepo(
-    '# Plan: password-reset\n\n## Not in this repo\n\n- password-reset/link-expiry/fresh-link-accepted\n',
-  );
+test('check skips scenarios config lists under "notInThisRepo", and rejects a bad list', async () => {
+  const code = await codeRepo({ notInThisRepo: ['password-reset/link-expiry/fresh-link-accepted'] });
   writeFileSync(join(code, 'ResetTest.java'), '// spec: password-reset/link-expiry/expired-link-rejected\n');
   assert.equal(await quiet(() => check(code)), 0);
+  writeFileSync(join(code, 'specline/config.json'), '{"notInThisRepo":"x"}');
+  assert.match(loadProject(code).error, /notInThisRepo/);
 });
 
 test('check says it does not run the tests, only when it looked for them', async () => {
-  const withPlan = await plannedRepo();
-  assert.match(cli('check', withPlan).stdout, /specline does not run tests/);
-  const { code } = await twoRepos();
-  assert.doesNotMatch(cli('check', code).stdout, /does not run tests/);
+  const withSpec = await codeRepo();
+  assert.match(cli('check', withSpec).stdout, /specline does not run tests/);
+  const empty = tmp();
+  await quiet(() => realInit(empty, 'backend'));
+  assert.doesNotMatch(cli('check', empty).stdout, /does not run tests/);
 });
 
 test('check ignores citations in node_modules and does not look for tests in a specs-only repo', async () => {
@@ -384,8 +369,18 @@ test('check ignores citations in node_modules and does not look for tests in a s
   assert.equal(await quiet(() => check(specs)), 0);
 });
 
+test('deleting the plan does not turn the citation check off', async () => {
+  const code = await codeRepo();
+  mkdirSync(join(code, 'specline/specs/password-reset'), { recursive: true });
+  const plan = join(code, 'specline/specs/password-reset/plan.md');
+  writeFileSync(plan, '# Plan: password-reset\n');
+  assert.equal(await quiet(() => check(code)), 1);
+  rmSync(plan);
+  assert.equal(await quiet(() => check(code)), 1);
+});
+
 test('check skips the test check for a spec that has errors', async () => {
-  const code = await plannedRepo();
+  const code = await codeRepo();
   const specsPath = loadProject(code).specsDir;
   writeFileSync(join(specsPath, 'password-reset/spec.md'), '# Broken\n');
   const out = cli('check', code).stdout;
@@ -455,12 +450,10 @@ test('init creates an empty specs folder, except when the specs live in another 
 // ---- stale plan ----------------------------------------------------------
 
 test('check warns when the spec changed after the plan, and the warning does not fail it', async () => {
-  const code = await plannedRepo();
-  mkdirSync(join(code, 'src/test'), { recursive: true });
-  writeFileSync(
-    join(code, 'src/test/ResetTest.java'),
-    '// spec: password-reset/link-expiry/expired-link-rejected\n// spec: password-reset/link-expiry/fresh-link-accepted\n',
-  );
+  const code = await codeRepo();
+  mkdirSync(join(code, 'specline/specs/password-reset'), { recursive: true });
+  writeFileSync(join(code, 'specline/specs/password-reset/plan.md'), '# Plan: password-reset\n');
+  writeFileSync(join(code, 'ResetTest.java'), CITES_BOTH);
   const plan = join(code, 'specline/specs/password-reset/plan.md');
   const spec = join(loadProject(code).specsDir, 'password-reset/spec.md');
   const now = Date.now() / 1000;

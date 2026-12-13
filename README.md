@@ -34,7 +34,7 @@ A slash command always runs that skill. Plain wording usually works too, because
 spec (what)  ->  implementation plan (how, per repo, disposable)  ->  tests that cite the spec  ->  verify
 ```
 
-The CLI has two commands. `init` sets a repo up once, and `check` validates your files and checks scenario references for planned capabilities (fast enough for CI).
+The CLI has two commands. `init` sets a repo up once, and `check` validates your files and checks that every scenario is cited in your code (fast enough for CI).
 
 ## When to use Specline
 
@@ -104,7 +104,7 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
    specline check
    ```
 
-   This validates the specs and confirms that every applicable scenario is cited in your code as `spec: <id>`, normally in a test. It also warns when a spec changed after its plan was written, so you know to ask for a new plan. It is fast and offline, so it also suits CI. It does not determine whether a citation is in a meaningful test or run your tests. Check your test suite separately, either yourself or through the verify skill in the next step.
+   This validates the specs and confirms that every scenario is cited in your code as `spec: <id>`, normally in a test. It also warns when a spec changed after its plan was written, so you know to ask for a new plan. It is fast and offline, so it also suits CI. It does not determine whether a citation is in a meaningful test or run your tests. Check your test suite separately, either yourself or through the verify skill in the next step.
 
 7. **Verify it.**
 

@@ -7,7 +7,7 @@ description: Plan the implementation of a specline spec in this repository. Use 
 
 Turn a spec into an implementation plan for this repository that follows its standards.
 
-**Planning boundary:** this skill writes one file, `plan.md`. Do not write or change code or tests, and do not edit the spec. When the plan is done, stop and tell the user the next step: prompt the agent with `Implement the plan specline/specs/<capability>/plan.md`.
+**Planning boundary:** this skill writes `plan.md`, and only touches `specline/config.json` to record `notInThisRepo`. Do not write or change code or tests, and do not edit the spec. When the plan is done, stop and tell the user the next step: prompt the agent with `Implement the plan specline/specs/<capability>/plan.md`.
 
 ## Steps
 
@@ -21,7 +21,7 @@ Turn a spec into an implementation plan for this repository that follows its sta
 
 5. **Work out the scenario ids.** Each scenario's id is `<capability>/<requirement>/<scenario>`, with each part lowercased, and runs of other characters replaced by a single hyphen. For example `password-reset/link-expiry/expired-link-rejected`. Tests cite it as `spec: <id>`.
 
-6. **Decide what belongs in this repo.** From the spec, the standards and the code, decide which scenarios this repository implements. Do not add behavior the spec does not describe, and do not drop any that belongs here.
+6. **Decide what belongs in this repo.** From the spec, the standards and the code, decide which scenarios this repository implements. Do not add behavior the spec does not describe, and do not drop any that belongs here. Scenarios another repo implements go in `notInThisRepo` (a list of ids) in `specline/config.json`, which you create or update, because `specline check` requires every other scenario to be cited here. Never list one just to make the check pass.
 
 7. **Write `specline/specs/<capability>/plan.md`.** If a plan is already there, ask whether to replace it. Order the steps by dependency, each small enough for one pull request, with these rules:
    - Every step complies with the standards: coding, architecture, data handling and testing. If a step would break a standard, change the step. If the spec cannot be met without breaking one, stop and list the conflict under Deviations for a human. Never deviate silently.
@@ -33,7 +33,7 @@ Turn a spec into an implementation plan for this repository that follows its sta
    - `# Plan: <capability>`
    - `## Steps`: numbered, each naming the files it touches
    - `## Scenario tests`: a table mapping each scenario id this repository implements to the test that covers it
-   - `## Not in this repo`: the scenario ids this repository does not implement, one per line, or `None`. `specline check` treats these as not applicable here.
+   - `## Not in this repo`: the scenario ids this repository does not implement, one per line, or `None`. This is a copy for the reader; `specline check` reads `notInThisRepo` in `specline/config.json`.
    - `## Deviations`: conflicts with the standards, or `None`
 
 8. **Report.** Give the path, the number of steps, any Deviations that need a human decision, and the scenarios left under Not in this repo. Then tell the user what to say next, using the real path: `Implement the plan specline/specs/<capability>/plan.md`. Stop there; do not start implementing.
