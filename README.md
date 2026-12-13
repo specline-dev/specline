@@ -8,8 +8,8 @@ Specline is spec-driven development with one durable artifact: the spec. There i
 
 ## Philosophy
 
-- **The spec is the only thing worth keeping.** Plans are disposable. Have your agent rewrite them whenever the spec or the code changes.
-- **Don't redo what the agent already does.** specline does not ship commands to explore, propose, implement or archive. It supplies the three things your agent can't: **your standards**, **your spec**, and **a way to verify the spec was implemented**.
+- **The spec is the only thing worth keeping.** The spec says *what* must be true. The plan is an implementation plan that tells your agent *how* to build it in this repo, following your standards. Plans are disposable: have your agent rewrite them whenever the spec or the code changes.
+- **Don't redo what the agent already does.** Specline does not ship commands to explore, propose, implement or archive. It supplies the three things your agent can't: **your standards**, **your spec**, and **a way to verify the spec was implemented**.
 - **Few files, small files.** Standards are short files split by concern and by area (backend, frontend), and a plan reads only the relevant ones.
 - **Specs describe the product, not a repository.** A spec never says "backend" or "frontend". Which repo does what is decided when a plan is written.
 - **Tests are the proof.** Every scenario has an id, and every id must be cited by a test. No separate eval format.
@@ -24,14 +24,14 @@ You ask your agent, and the skills that `specline init` installs do the work:
 | Type | Or say | What you get |
 |---|---|---|
 | `/specline-new password reset` | "Write a spec for password reset" | the spec: what must be true |
-| `/specline-plan password-reset` | "Plan password-reset" | a plan that follows your standards |
+| `/specline-plan password-reset` | "Plan password-reset" | an implementation plan: how your agent builds the spec, following your standards |
 | just ask your agent | "Implement the plan specline/specs/password-reset/plan.md" | code, tests first |
 | `/specline-verify password-reset` | "Verify password-reset" | proof it is implemented and tested |
 
 A slash command always runs that skill. Plain wording usually works too, because your agent picks the skill that matches. specline works with Claude Code, Cursor, Codex CLI and Gemini CLI: Codex invokes a skill as `$specline-new` instead of `/specline-new`, and Gemini CLI has no slash command, so ask in plain words. See [Skills](docs/skills.md).
 
 ```
-spec  ->  plan (per repo, disposable)  ->  tests that cite the spec  ->  verify
+spec (what)  ->  implementation plan (how, per repo, disposable)  ->  tests that cite the spec  ->  verify
 ```
 
 The CLI has two commands. `init` sets a repo up once, and `check` validates your files and that every scenario has a test (fast enough for CI).
@@ -43,8 +43,6 @@ Requires Node.js 18 or newer. No dependencies.
 ```bash
 npm install -g @specline-dev/specline
 ```
-
-Until it is published, run `npm link` in a clone of this repository.
 
 ## Quick start
 
@@ -84,13 +82,15 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
 
    Or tell your agent: *Plan password-reset*
 
-   The `specline-plan` skill reads the spec, your standards and your code, and generates `specline/specs/password-reset/plan.md`. Read it, especially any Deviations from your standards. A plan is disposable: ask for a new one when the spec or the code changes.
+   The `specline-plan` skill reads the spec, your standards and your code, and generates `specline/specs/password-reset/plan.md`. This is the implementation plan: the ordered steps, files and tests your agent will follow to implement the spec in this repo. Read it, especially any Deviations from your standards. A plan is disposable: ask for a new one when the spec or the code changes.
 
 5. **Implement it.** There is no skill for this step, because your agent already knows how.
 
    Tell your agent:
 
    > Implement the plan specline/specs/password-reset/plan.md
+
+   Your agent follows the implementation plan step by step; it does not decide the approach on its own.
 
    The plan starts with one test per scenario, each citing its id as `specline: <id>`, and ends by running the full test suite.
 
