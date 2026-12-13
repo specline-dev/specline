@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { compare, findCitations, notInThisRepo } from './citations.js';
+import { compare, findAllCitations } from './citations.js';
 import { lastChanged } from './modified.js';
 import { loadProject } from './project.js';
 import { scenarioIds, slug } from './scenarios.js';
@@ -95,13 +95,12 @@ export function validateSpec(text) {
   return issues;
 }
 
-/** One line per scenario: cited (with source files containing the reference) or n/a. Missing citations are errors. */
-function scenarioLines(scenarios, citations, { notHere }) {
+/** One line per cited scenario, with the source files containing the reference. */
+function scenarioLines(scenarios, citations) {
   const lines = [];
   for (const s of scenarios) {
     const files = citations.get(s.id);
     if (files) lines.push(`  cited  ${s.id}  (${files.join(', ')})`);
-    else if (notHere.some((n) => n.id === s.id)) lines.push(`  n/a    ${s.id}  (not in this repo, per plan.md)`);
   }
   return lines;
 }
@@ -113,7 +112,7 @@ export function check(rootArg = '.') {
     console.error(project.error);
     return 1;
   }
-  const { root, base, specsDir, plansDir, standardsDir, isSpecsRepo, usesSpecsRepo } = project;
+  const { root, base, specsDir, plansDir, standardsDir, isSpecsRepo, usesSpecsRepo, scanRoots } = project;
 
   if (!existsSync(base)) {
     console.error(`No specline/ folder in ${root}. Run "specline init" first.`);
@@ -134,8 +133,14 @@ export function check(rootArg = '.') {
     else if (listStandards(standardsDir).length === 0) report('warning', 'specline/standards', 'no .md files');
   }
 
+  // Coverage is checked wherever there is code to look at: a code repo, or a specs repo that lists its code repos.
+  const checksCoverage = scanRoots.length > 0;
+  const missingRepos = scanRoots.filter((r) => !existsSync(r));
+  for (const r of missingRepos) report('warning', 'specline/config.json', `repo not found: ${r}; its tests were not scanned, so coverage is partial`);
+  const coverageLevel = missingRepos.length > 0 ? 'warning' : 'error'; // with a repo missing, uncited scenarios may be covered there
+
   let capabilities = 0;
-  let citations = null; // scanned once, and only if some capability has a plan
+  let citations = null; // scanned once, and only if some capability has a valid spec
   if (!existsSync(specsDir)) {
     // A new repo has no specs folder until the first spec is written; a wrong "specs" path is a mistake.
     if (usesSpecsRepo) report('error', 'specs', `specs folder not found: ${specsDir} (check "specs" in specline/config.json)`);
@@ -160,22 +165,21 @@ export function check(rootArg = '.') {
         if (!issues.some((i) => i.level === 'error')) spec = text;
       }
 
-      if (!isSpecsRepo) {
+      // Plans are disposable: they only get a stale warning, and never decide what is checked.
+      if (!isSpecsRepo && spec) {
         const planFile = join(plansDir, name, 'plan.md');
-        if (!existsSync(planFile)) {
-          report('warning', where, 'no plan.md yet (have your agent write the plan before implementing)');
-        } else if (spec) {
-          if (lastChanged(specFile) > lastChanged(planFile)) {
-            report('warning', where, 'spec.md changed after plan.md was written: the plan may be stale (ask your agent for a new plan)');
-          }
-          // A written plan means this repo implements the capability: every applicable scenario needs a source citation.
-          citations ??= findCitations(root);
-          const scenarios = scenarioIds(spec, name);
-          const result = compare(scenarios, citations, name, notInThisRepo(readFileSync(planFile, 'utf8')));
-          for (const line of scenarioLines(scenarios, citations, result)) console.log(line);
-          for (const s of result.missing) report('error', where, `scenario "${s.scenario}" has no source citation (expected in a test: spec: ${s.id})`);
-          for (const id of result.orphans) report('error', where, `${id} is cited in ${citations.get(id).join(', ')} but is not in the spec`);
+        if (existsSync(planFile) && lastChanged(specFile) > lastChanged(planFile)) {
+          report('warning', where, 'spec.md changed after plan.md was written: the plan may be stale (ask your agent for a new plan)');
         }
+      }
+      if (checksCoverage && spec) {
+        // Every scenario needs a source citation in one of the repos.
+        citations ??= findAllCitations(scanRoots);
+        const scenarios = scenarioIds(spec, name);
+        const result = compare(scenarios, citations, name);
+        for (const line of scenarioLines(scenarios, citations)) console.log(line);
+        for (const s of result.missing) report(coverageLevel, where, `scenario "${s.scenario}" has no source citation (expected in a test: spec: ${s.id})`);
+        for (const id of result.orphans) report('error', where, `${id} is cited in ${citations.get(id).join(', ')} but is not in the spec`);
       }
     }
     if (capabilities === 0) report('warning', 'specs', 'no capabilities yet');

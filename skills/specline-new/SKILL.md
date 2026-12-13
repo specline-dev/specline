@@ -46,7 +46,7 @@ Turn the user's idea into a complete, valid `specline/specs/<capability>/spec.md
    - **Write at the product level.** A spec is independent of repositories: describe what users and clients observe, not whether the backend or the frontend implements it. Do not name classes, libraries, endpoints' implementation or UI components unless they are part of the required behavior. Which repo implements which scenario is decided later, when each repo plans it.
    - Do not add a `Standards:` line; it is no longer used.
 
-6. **Validate.** Run `specline check`. Fix every error, and every warning about the spec itself. A "no plan.md yet" warning is expected at this stage.
+6. **Validate.** Run `specline check`. Fix every error, and every warning about the spec itself. In a code repo, "has no source citation" errors for the new spec are expected until it is implemented; they are not spec errors.
 
 7. **Report.** Give the path, the requirement count, the scenario count, and any assumptions you made. Tell the user to review the spec, then ask the agent to plan it from each code repo. For a spec of existing behavior, tell them the plan will cite the existing tests rather than write new ones.
 

@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { extname, join, relative } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { basename, extname, join, relative } from 'node:path';
 
 /** Folders never scanned for tests (build output, dependencies, tool folders). */
 const IGNORED_DIRS = new Set([
@@ -45,29 +45,32 @@ export function findCitations(root) {
   return citations;
 }
 
-/** Scenario ids listed under "## Not in this repo" in a plan. */
-export function notInThisRepo(planText) {
-  const ids = new Set();
-  let inSection = false;
-  for (const line of planText.split(/\r?\n/)) {
-    if (/^##\s/.test(line)) inSection = /^##\s+Not in this repo\s*$/i.test(line);
-    else if (inSection) for (const m of line.matchAll(new RegExp(ID, 'g'))) ids.add(m[0]);
+/**
+ * Scans several repos and merges their citations. With more than one root, file paths are
+ * prefixed with the repo folder name. Roots that do not exist are skipped.
+ */
+export function findAllCitations(roots) {
+  const merged = new Map();
+  for (const root of roots) {
+    if (!existsSync(root)) continue;
+    for (const [id, files] of findCitations(root)) {
+      const list = merged.get(id) ?? [];
+      for (const f of files) list.push(roots.length > 1 ? `${basename(root)}/${f}` : f);
+      merged.set(id, list);
+    }
   }
-  return ids;
+  return merged;
 }
 
 /**
- * Compares a spec's scenarios with the tests that cite them. Scenarios the plan lists
- * as not in this repo (and that no test here cites) are not applicable.
- * Pure function: returns { covered, missing, notHere, orphans }.
+ * Compares a spec's scenarios with the tests that cite them.
+ * Pure function: returns { covered, missing, orphans }.
  */
-export function compare(scenarios, citations, capability, notHere = new Set()) {
+export function compare(scenarios, citations, capability) {
   const ids = new Set(scenarios.map((s) => s.id));
-  const applicable = (s) => citations.has(s.id) || !notHere.has(s.id);
   return {
     covered: scenarios.filter((s) => citations.has(s.id)),
-    missing: scenarios.filter((s) => !citations.has(s.id) && applicable(s)),
-    notHere: scenarios.filter((s) => !applicable(s)),
+    missing: scenarios.filter((s) => !citations.has(s.id)),
     orphans: [...citations.keys()].filter((id) => id.startsWith(`${capability}/`) && !ids.has(id)),
   };
 }
