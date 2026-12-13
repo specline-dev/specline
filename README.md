@@ -96,7 +96,7 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
 
    Your agent follows the implementation plan step by step; it does not decide the approach on its own.
 
-   The plan starts with one test per scenario, each citing its id as `spec: <id>`, and ends by running the full test suite.
+   The plan starts with tests for the scenarios, each citing the ids it covers as `spec: <id>`, and ends by running the full test suite.
 
 6. **Check it.**
 

@@ -178,6 +178,7 @@ export function check(rootArg = '.') {
         const scenarios = scenarioIds(spec, name);
         const result = compare(scenarios, citations, name);
         for (const line of scenarioLines(scenarios, citations)) console.log(line);
+        console.log(`  reference completeness: ${result.covered.length} of ${scenarios.length} scenarios cited (${name})`);
         for (const s of result.missing) report(coverageLevel, where, `scenario "${s.scenario}" has no source citation (expected in a test: spec: ${s.id})`);
         for (const id of result.orphans) report('error', where, `${id} is cited in ${citations.get(id).join(', ')} but is not in the spec`);
       }
@@ -188,6 +189,6 @@ export function check(rootArg = '.') {
   console.log(
     `\nChecked ${capabilities} capabilit${capabilities === 1 ? 'y' : 'ies'}: ${errors} error(s), ${warnings} warning(s).`,
   );
-  if (citations) console.log('specline does not run tests; it checks source citations only and does not evaluate whether they are meaningful. Run your test suite to confirm it passes.');
+  if (citations) console.log('Reference completeness only, not verification: specline does not run tests or check that a citation sits in a meaningful test. Run your test suite, and ask your agent to run specline-verify to confirm the spec is implemented.');
   return errors > 0 ? 1 : 0;
 }
