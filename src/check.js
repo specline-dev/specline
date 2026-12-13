@@ -4,6 +4,7 @@ import { compare, findAllCitations } from './citations.js';
 import { lastChanged } from './modified.js';
 import { loadProject } from './project.js';
 import { scenarioIds, slug } from './scenarios.js';
+import { readResults } from './results.js';
 import { listStandards } from './standards.js';
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -95,18 +96,29 @@ export function validateSpec(text) {
   return issues;
 }
 
+const RESULT_LABEL = { passed: 'passing', failed: 'FAILING', skipped: 'skipped' };
+
 /** One line per cited scenario, with the source files containing the reference. */
-function scenarioLines(scenarios, citations) {
+function scenarioLines(scenarios, citations, results) {
   const lines = [];
   for (const s of scenarios) {
     const files = citations.get(s.id);
-    if (files) lines.push(`  cited  ${s.id}  (${files.join(', ')})`);
+    if (files) lines.push(`  cited  ${s.id}  (${files.join(', ')})${results ? `  ${RESULT_LABEL[results.get(s.id)] ?? 'no result'}` : ''}`);
   }
   return lines;
 }
 
 /** Checks the project at <rootArg>. Returns a process exit code (1 if any error). */
-export function check(rootArg = '.') {
+export function check(rootArg = '.', { results: resultsPath } = {}) {
+  let results = null; // Map<scenario id, passed|failed|skipped> from --results
+  if (resultsPath) {
+    const read = readResults(resultsPath);
+    if (read.error) {
+      console.error(read.error);
+      return 1;
+    }
+    results = read.results;
+  }
   const project = loadProject(rootArg);
   if (project.error) {
     console.error(project.error);
@@ -140,6 +152,7 @@ export function check(rootArg = '.') {
   const coverageLevel = missingRepos.length > 0 ? 'warning' : 'error'; // with a repo missing, uncited scenarios may be covered there
 
   let capabilities = 0;
+  const asserted = new Set(); // scenario ids cited with an assertion nearby
   let citations = null; // scanned once, and only if some capability has a valid spec
   if (!existsSync(specsDir)) {
     // A new repo has no specs folder until the first spec is written; a wrong "specs" path is a mistake.
@@ -174,11 +187,20 @@ export function check(rootArg = '.') {
       }
       if (checksCoverage && spec) {
         // Every scenario needs a source citation in one of the repos.
-        citations ??= findAllCitations(scanRoots);
+        citations ??= findAllCitations(scanRoots, asserted);
         const scenarios = scenarioIds(spec, name);
         const result = compare(scenarios, citations, name);
-        for (const line of scenarioLines(scenarios, citations)) console.log(line);
-        console.log(`  reference completeness: ${result.covered.length} of ${scenarios.length} scenarios cited (${name})`);
+        for (const line of scenarioLines(scenarios, citations, results)) console.log(line);
+        const passing = result.covered.filter((s) => results?.get(s.id) === 'passed').length;
+        console.log(`  reference completeness: ${result.covered.length} of ${scenarios.length} scenarios cited${results ? `, ${passing} passing in the results` : ''} (${name})`);
+        for (const s of result.covered) {
+          if (!asserted.has(s.id)) report('warning', where, `scenario "${s.scenario}" is cited in ${citations.get(s.id).join(', ')} but no assertion follows the citation: check that the test asserts the THEN (spec: ${s.id})`);
+          if (!results) continue;
+          const status = results.get(s.id);
+          if (status === 'failed') report('error', where, `scenario "${s.scenario}" has a failing test in the results (spec: ${s.id}); fix the code or the test`);
+          else if (status === 'skipped') report('warning', where, `scenario "${s.scenario}" has only skipped tests in the results (spec: ${s.id})`);
+          else if (!status) report('warning', where, `scenario "${s.scenario}" is cited but no test in the results names it; put "spec: ${s.id}" in the test's display name so its result can be found`);
+        }
         for (const s of result.missing) report(coverageLevel, where, `scenario "${s.scenario}" has no source citation (expected in a test: spec: ${s.id})`);
         for (const id of result.orphans) report('error', where, `${id} is cited in ${citations.get(id).join(', ')} but is not in the spec`);
       }
@@ -189,6 +211,7 @@ export function check(rootArg = '.') {
   console.log(
     `\nChecked ${capabilities} capabilit${capabilities === 1 ? 'y' : 'ies'}: ${errors} error(s), ${warnings} warning(s).`,
   );
-  if (citations) console.log('Reference completeness only, not verification: specline does not run tests or check that a citation sits in a meaningful test. Run your test suite, and ask your agent to run specline-verify to confirm the spec is implemented.');
+  if (citations && results) console.log('Test results were read from the report you gave; specline did not run the tests. Use specline-verify to judge whether each test is meaningful.');
+  else if (citations) console.log('Reference completeness only, not verification: specline does not run tests or check that a citation sits in a meaningful test. Run your test suite, and ask your agent to run specline-verify to confirm the spec is implemented.');
   return errors > 0 ? 1 : 0;
 }

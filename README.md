@@ -104,7 +104,7 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
    specline check
    ```
 
-   This validates the specs and confirms that every scenario is cited in your code as `spec: <id>`, normally in a test. It also warns when a spec changed after its plan was written, so you know to ask for a new plan. It is fast and offline, so it also suits CI. It does not determine whether a citation is in a meaningful test or run your tests. Check your test suite separately, either yourself or through the verify skill in the next step.
+   This validates the specs and confirms that every scenario is cited in your code as `spec: <id>`, normally in a test. It also warns when a spec changed after its plan was written, so you know to ask for a new plan. It is fast and offline, so it also suits CI. It warns when no assertion follows a citation. It does not run your tests, but `specline check --results <report folder>` reads your JUnit XML test reports and fails on a scenario whose test failed. It does not determine whether a test is meaningful. Check your test suite separately, either yourself or through the verify skill in the next step.
 
 7. **Verify it.**
 

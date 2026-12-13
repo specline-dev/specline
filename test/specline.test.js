@@ -514,3 +514,64 @@ test('a citation is "spec: <id>" at the start of a word, and the old marker is g
   writeFileSync(join(dir, 'D.java'), `@DisplayName("spec:${id}")\n`);
   assert.deepEqual(findCitations(dir).get(id), ['A.java', 'D.java']);
 });
+
+// ---- assertion warning and test results -------------------------------------
+
+const EXPIRED = 'password-reset/link-expiry/expired-link-rejected';
+const FRESH = 'password-reset/link-expiry/fresh-link-accepted';
+
+test('check warns about a citation with no assertion after it, but not when one follows', async () => {
+  const code = await codeRepo();
+  const file = join(code, 'ResetTest.java');
+  writeFileSync(file, `// spec: ${EXPIRED}\n// spec: ${FRESH}\n`);
+  const bare = await capture(() => check(code));
+  assert.equal(bare.code, 0);
+  assert.match(bare.out, /warn .*no assertion follows the citation/);
+
+  writeFileSync(file, `// spec: ${EXPIRED}\n@Test void a() { assertThrows(X.class, () -> y()); }\n// spec: ${FRESH}\n@Test void b() { expect(z).toBe(1); }\n`);
+  assert.doesNotMatch((await capture(() => check(code))).out, /no assertion follows/);
+});
+
+/** JUnit XML with one test case per [name, outcome] pair. */
+const junit = (cases) =>
+  `<testsuite>${cases
+    .map(([name, outcome]) => `<testcase name="${name}" classname="ResetTest">${{ pass: '', fail: '<failure message="x"/>', skip: '<skipped/>' }[outcome]}</testcase>`)
+    .join('')}</testsuite>`;
+
+test('check --results reads JUnit XML: failing is an error, skipped or unnamed is a warning', async () => {
+  const code = await codeRepo();
+  writeFileSync(join(code, 'ResetTest.java'), `// spec: ${EXPIRED}\n// spec: ${FRESH}\n`);
+  const report = join(tmp(), 'reports');
+  mkdirSync(report);
+  const run = (cases) => {
+    writeFileSync(join(report, 'TEST-ResetTest.xml'), junit(cases));
+    return capture(() => check(code, { results: report }));
+  };
+
+  const ok = await run([[`spec: ${EXPIRED}`, 'pass'], [`spec: ${FRESH}`, 'pass']]);
+  assert.equal(ok.code, 0);
+  assert.match(ok.out, /2 passing in the results/);
+  assert.match(ok.out, /cited .*expired-link-rejected.*passing/);
+
+  const failing = await run([[`spec: ${EXPIRED}`, 'fail'], [`spec: ${FRESH}`, 'pass']]);
+  assert.equal(failing.code, 1);
+  assert.match(failing.out, /ERROR .*failing test in the results/);
+
+  const partial = await run([[`spec: ${EXPIRED}`, 'skip'], ['unrelated test', 'pass']]);
+  assert.equal(partial.code, 0);
+  assert.match(partial.out, /warn .*only skipped tests/);
+  assert.match(partial.out, /warn .*no test in the results names it/);
+
+  // one parameterized test naming both scenarios, with XML-escaped quotes
+  const both = await run([[`spec: ${EXPIRED} &amp; spec: ${FRESH} &quot;x&quot;`, 'pass']]);
+  assert.match(both.out, /2 passing in the results/);
+});
+
+test('check --results fails clearly when there are no reports', async () => {
+  const code = await codeRepo();
+  assert.equal(await quiet(() => check(code, { results: join(code, 'missing') })), 1);
+  const empty = tmp();
+  writeFileSync(join(empty, 'a.xml'), '<nothing/>');
+  assert.equal(await quiet(() => check(code, { results: empty })), 1);
+  assert.equal(cli('check', code, '--results', join(code, 'missing')).status, 1);
+});

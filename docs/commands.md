@@ -5,7 +5,7 @@ Both commands accept an optional project directory as the last argument, for exa
 | Command | What it does | Exit code 1 when |
 |---|---|---|
 | `init [dir] [--setup S] [--specs PATH] [--no-skills]` | Scaffolds `specline/` for a [setup](setups.md) and installs the [skills](skills.md) into `.claude/skills/` and `.agents/skills/`. Never overwrites existing files. | the setup is unknown, or `--specs` is used with a setup that can't take it |
-| `check [dir]` | Validates the folder structure and every spec. Checks that every scenario id of every spec is cited as `spec: <id>` in this repo's code or in the code repos listed in `repos`, normally in a test. Fast and offline; safe for CI and pre-commit. | any error is found (warnings do not fail) |
+| `check [dir] [--results PATH]` | Validates the folder structure and every spec. Checks that every scenario id of every spec is cited as `spec: <id>` in this repo's code or in the code repos listed in `repos`, normally in a test. Fast and offline; safe for CI and pre-commit. With `--results`, also reads your test reports. | any error is found, including a failing test in `--results` (warnings do not fail) |
 
 Writing specs, planning and verifying are done by your agent through the [skills](skills.md), not by commands.
 
@@ -33,8 +33,16 @@ Each code repo only points at the specs (`{ "specs": "../acme-specs" }`). Runnin
 
 If a listed repo is not on disk (for example a CI job that checks out only one repo), `check` warns that coverage is partial and reports uncited scenarios as warnings, not errors.
 
+**Assertion warning.** `check` warns when a cited scenario has no assertion-like word (`assert`, `expect`, `should`, `verify`, `require`) within 30 lines after any of its citations, for example a `// spec: ...` comment above an empty test. It is a heuristic, so it is a warning, and `.feature` files are exempt.
+
+**Test results.** `specline check --results <path>` reads JUnit XML reports (a file, or a folder searched for `.xml` files; Maven, Gradle, Jest with jest-junit, Vitest, pytest and others produce them) after you run your tests. A test is matched to a scenario when `spec: <id>` is in its name or class, so put the citation in the display name. A scenario shows as `passing`, `FAILING` or `skipped`. A failing test is an error. A skipped test, or a cited scenario that no test in the results names, is a warning. specline still does not run your tests: it reads what your test runner already produced. The path is relative to where you run the command.
+
+```bash
+mvn test && specline check --results target/surefire-reports
+```
+
 **Stale plan.** `check` warns when `spec.md` changed after `plan.md` was written, because the plan may no longer match the spec. This is only a warning: a plan is never required. It dates a file by its last git commit, or by its modified time when the file has local changes or is not in git. Ask your agent for a new plan. Code that has moved ahead of the spec cannot be found mechanically; `specline-verify` looks for it.
 
 Source files are found by extension (Java, Kotlin, TypeScript, JavaScript, Python, Go and others), skipping folders such as `node_modules`, `target`, `build` and `specline`.
 
-**`check` reports reference completeness, not verification.** specline never runs or evaluates your tests. `check` confirms that each citation exists in this repo's code; it does not prove that a reference points to a meaningful test or that the test passes. The plan tells your agent to run the suite, and CI should run it too. For a review of whether the spec is implemented, ask your agent to verify it with the `specline-verify` [skill](skills.md).
+**Without `--results`, `check` reports reference completeness, not verification.** specline never runs or evaluates your tests. `check` confirms that each citation exists in this repo's code; it does not prove that a reference points to a meaningful test or that the test passes. The plan tells your agent to run the suite, and CI should run it too. For a review of whether the spec is implemented, ask your agent to verify it with the `specline-verify` [skill](skills.md).
