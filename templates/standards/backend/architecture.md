@@ -1,5 +1,16 @@
 # Backend Architecture
 
-1. **Controllers delegate; services throw; one handler maps errors.** Controller methods never declare `throws` and never throw application exceptions. Services throw unchecked exceptions (for example `ResourceNotFoundException`), and a single `@RestControllerAdvice` maps them to an `ErrorResponse` with the right HTTP status. Error bodies never expose stack traces or internals. `ResponseStatusException` is allowed only for trivial one-off HTTP errors.
-2. **Layers and packages.** Under one flat root package: `api/` holds controllers only (no sub-packages), `service/<feature>/` holds a service interface plus a single `...Impl`, `repository/` holds Spring Data interfaces, `mapper/` holds MapStruct mappers, and `shared/` holds cross-cutting code (config, exception, response, security). Services contain no HTTP or servlet types.
-3. **Never expose entities; always paginate.** Controllers return DTOs (`<Feature>Request`, `<Feature>Response`, `<Feature>SummaryResponse`) inside the shared wrappers `ApiResponse<T>` and `PagedResponse<T>`. Every collection endpoint is paginated, with a default page size of 20 or less.
+How the backend is structured. Plans must place new code according to this.
+Delete what does not apply.
+
+## Structure
+
+- <!-- layers, packages or folders, and what each one holds -->
+
+## Errors
+
+- <!-- where errors are raised and mapped to responses; never expose stack traces or internals -->
+
+## API
+
+- <!-- request and response shapes, never exposing persistence models, pagination for collections -->

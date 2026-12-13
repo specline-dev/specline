@@ -13,7 +13,7 @@ Writing specs, planning and verifying are done by your agent through the [skills
 
 What `check` verifies about the specs is listed in [Spec format](spec-format.md#what-specline-check-verifies).
 
-**Scenario references.** A test should cite a scenario with `spec: <id>` in its display name, annotation or comment. `check` searches supported source files for that text; it does not determine whether a match is in a test. The marker is `spec:`, not the tool's name, so your tests do not depend on specline. If your tests still use the old `specline: <id>` marker, replace it with `spec: <id>`.
+**Scenario references.** A test should cite a scenario with `spec: <id>` in its display name, annotation or comment. One parameterized test may cite several scenarios when it asserts all of them. `check` searches supported source files for that text; it does not determine whether a match is in a test. The marker is `spec:`, not the tool's name, so your tests do not depend on specline. If your tests still use the old `specline: <id>` marker, replace it with `spec: <id>`.
 
 ```java
 @Test
@@ -21,7 +21,7 @@ What `check` verifies about the specs is listed in [Spec format](spec-format.md#
 void expiredLinkRejected() { ... }
 ```
 
-`check` requires 100% coverage: it reports found scenario references as `cited` (with the source files containing them), and reports an `ERROR` when no repo cites a scenario or a source file cites a scenario that is no longer in the spec. Plans play no part, so you can delete them.
+`check` requires complete references, meaning every scenario is cited at least once. It reports found references as `cited` (with the source files containing them) and a `reference completeness` count per capability, and reports an `ERROR` when no repo cites a scenario or a source file cites a scenario that is no longer in the spec. Plans play no part, so you can delete them.
 
 A spec can be implemented by several repos, for example a backend and a frontend. List them once, in the specs repo's `specline/config.json` (paths relative to the specs repo):
 
@@ -29,7 +29,7 @@ A spec can be implemented by several repos, for example a backend and a frontend
 { "role": "specs", "repos": ["../backend", "../frontend"] }
 ```
 
-Each code repo only points at the specs (`{ "specs": "../acme-specs" }`). Running `check` in any of them, or in the specs repo, scans this repo and every listed repo, and a scenario is covered when any of them cites it. In a repo that holds its own specs, a new spec fails `check` until its scenarios are cited, so write the tests with the spec.
+Each code repo only points at the specs (`{ "specs": "../acme-specs" }`). Running `check` in any of them, or in the specs repo, scans this repo and every listed repo, and a scenario counts as cited when any of them cites it. In a repo that holds its own specs, a new spec fails `check` until its scenarios are cited, so write the tests with the spec.
 
 If a listed repo is not on disk (for example a CI job that checks out only one repo), `check` warns that coverage is partial and reports uncited scenarios as warnings, not errors.
 
@@ -37,4 +37,4 @@ If a listed repo is not on disk (for example a CI job that checks out only one r
 
 Source files are found by extension (Java, Kotlin, TypeScript, JavaScript, Python, Go and others), skipping folders such as `node_modules`, `target`, `build` and `specline`.
 
-**specline never runs or evaluates your tests.** `check` confirms that each citation exists in this repo's code; it does not prove that a reference points to a meaningful test or that the test passes. The plan tells your agent to run the suite, and CI should run it too. For a review of whether the spec is implemented, ask your agent to verify it with the `specline-verify` [skill](skills.md).
+**`check` reports reference completeness, not verification.** specline never runs or evaluates your tests. `check` confirms that each citation exists in this repo's code; it does not prove that a reference points to a meaningful test or that the test passes. The plan tells your agent to run the suite, and CI should run it too. For a review of whether the spec is implemented, ask your agent to verify it with the `specline-verify` [skill](skills.md).

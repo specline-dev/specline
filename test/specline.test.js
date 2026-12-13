@@ -372,6 +372,7 @@ test('a bad "repos" list is rejected', async () => {
 test('check says it does not run the tests, only when it looked for them', async () => {
   const withSpec = await codeRepo();
   assert.match(cli('check', withSpec).stdout, /specline does not run tests/);
+  assert.match(cli('check', withSpec).stdout, /reference completeness: \d+ of \d+ scenarios cited/);
   const empty = tmp();
   await quiet(() => realInit(empty, 'backend'));
   assert.doesNotMatch(cli('check', empty).stdout, /does not run tests/);
