@@ -288,7 +288,7 @@ test('scenario ids are derived from capability, requirement and scenario heading
 
 // ---- citations -----------------------------------------------------------
 
-test('compare reports covered, missing, not-here and orphaned scenarios', () => {
+test('compare reports covered, missing and orphaned scenarios', () => {
   const scenarios = scenarioIds(SPEC_WITH_TWO, 'password-reset');
   const citations = new Map([
     ['password-reset/link-expiry/expired-link-rejected', ['a.java']],
@@ -299,19 +299,19 @@ test('compare reports covered, missing, not-here and orphaned scenarios', () => 
   assert.equal(result.covered.length, 1);
   assert.equal(result.missing.length, 1);
   assert.deepEqual(result.orphans, ['password-reset/link-expiry/deleted-scenario']);
-
-  const excluded = new Set(['password-reset/link-expiry/fresh-link-accepted']);
-  const withPlan = compare(scenarios, citations, 'password-reset', excluded);
-  assert.equal(withPlan.missing.length, 0);
-  assert.equal(withPlan.notHere.length, 1);
 });
 
-/** A code repo pointing at the specs repo; extra config keys are merged into specline/config.json. */
-const codeRepo = async (extraConfig = {}) => {
-  const { code } = await twoRepos();
-  const file = join(code, 'specline/config.json');
-  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), ...extraConfig }));
-  return code;
+/** A code repo pointing at the specs repo. */
+const codeRepo = async () => (await twoRepos()).code;
+
+/** A specs repo that lists a backend and a frontend repo, each pointing back at it. */
+const threeRepos = async () => {
+  const { specsRepo, code: backend } = await twoRepos();
+  const frontend = tmp();
+  await quiet(() => realInit(frontend, 'frontend', { specs: specsRepo }));
+  const file = join(specsRepo, 'specline/config.json');
+  writeFileSync(file, JSON.stringify({ role: 'specs', repos: [backend, frontend] }));
+  return { specsRepo, backend, frontend };
 };
 
 test('check requires a test for every scenario, with no plan needed', async () => {
@@ -340,12 +340,33 @@ test('check fails on a citation of a scenario that is not in the spec', async ()
   assert.equal(await quiet(() => check(code)), 1);
 });
 
-test('check skips scenarios config lists under "notInThisRepo", and rejects a bad list', async () => {
-  const code = await codeRepo({ notInThisRepo: ['password-reset/link-expiry/fresh-link-accepted'] });
-  writeFileSync(join(code, 'ResetTest.java'), '// spec: password-reset/link-expiry/expired-link-rejected\n');
-  assert.equal(await quiet(() => check(code)), 0);
-  writeFileSync(join(code, 'specline/config.json'), '{"notInThisRepo":"x"}');
-  assert.match(loadProject(code).error, /notInThisRepo/);
+test('check counts citations from every repo the specs repo lists', async () => {
+  const { specsRepo, backend, frontend } = await threeRepos();
+  writeFileSync(join(backend, 'ResetTest.java'), '// spec: password-reset/link-expiry/expired-link-rejected\n');
+  for (const dir of [backend, frontend, specsRepo]) assert.equal(await quiet(() => check(dir)), 1, dir);
+  writeFileSync(join(frontend, 'reset.test.ts'), '// spec: password-reset/link-expiry/fresh-link-accepted\n');
+  for (const dir of [backend, frontend, specsRepo]) assert.equal(await quiet(() => check(dir)), 0, dir);
+  const out = (await capture(() => check(backend))).out;
+  assert.match(out, /cited .*\(.*ResetTest\.java/);
+  assert.match(out, /cited .*\(.*reset\.test\.ts/);
+});
+
+test('check only warns about uncited scenarios while a listed repo is missing', async () => {
+  const { specsRepo, backend, frontend } = await threeRepos();
+  writeFileSync(join(backend, 'ResetTest.java'), '// spec: password-reset/link-expiry/expired-link-rejected\n');
+  rmSync(frontend, { recursive: true, force: true });
+  const result = await capture(() => check(backend));
+  assert.equal(result.code, 0);
+  assert.match(result.out, /repo not found/);
+  assert.match(result.out, /warn .*has no source citation/);
+  assert.equal(await quiet(() => check(specsRepo)), 0);
+});
+
+test('a bad "repos" list is rejected', async () => {
+  const { specsRepo, backend } = await threeRepos();
+  writeFileSync(join(specsRepo, 'specline/config.json'), '{"role":"specs","repos":"x"}');
+  assert.match(loadProject(backend).error, /"repos" must be a list/);
+  assert.match(loadProject(specsRepo).error, /"repos" must be a list/);
 });
 
 test('check says it does not run the tests, only when it looked for them', async () => {
