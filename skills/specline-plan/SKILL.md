@@ -15,19 +15,19 @@ Turn a spec into an implementation plan for this repository that follows its sta
 
 2. **Read the spec.** It is at `specline/specs/<capability>/spec.md`, or in the specs repo when `specline/config.json` has a `specs` path (relative to this repo's root). Run `specline check` first; if the spec has errors, fix them with the user before planning. A spec describes the whole product and never says which repository does what.
 
-3. **Read the standards.** They are mandatory. Read every file in `specline/standards/`: the folders (such as `backend/` or `frontend/`) and the flat files such as `shared.md`. If there are several folders (a monorepo), plan for all of them, or only the one the user names. Narrow the standards only if the user asks.
+3. **Read the relevant standards.** Standards are mandatory, but read only those that apply to this change. Use the request and affected code to choose relevant area folders and topic files (for example, backend testing for a backend behavior change). Include shared standards when the behavior crosses or depends on shared contracts. In a monorepo, include both backend and frontend standards when both areas are involved. Do not make the user name an area when the code makes it clear; ask only when the boundary is genuinely ambiguous.
 
-4. **Read the existing code.** Reuse what exists and ground each step in real files and names. Do not invent structure the project does not have. Search for `specline:` to see which scenarios already have tests here.
+4. **Read the existing code.** Reuse what exists and ground each step in real files and names. Do not invent structure the project does not have. Search for `spec:` to see which scenarios already have tests here.
 
-5. **Work out the scenario ids.** Each scenario's id is `<capability>/<requirement>/<scenario>`, with each part lowercased, and runs of other characters replaced by a single hyphen. For example `password-reset/link-expiry/expired-link-rejected`. Tests cite it as `specline: <id>`.
+5. **Work out the scenario ids.** Each scenario's id is `<capability>/<requirement>/<scenario>`, with each part lowercased, and runs of other characters replaced by a single hyphen. For example `password-reset/link-expiry/expired-link-rejected`. Tests cite it as `spec: <id>`.
 
 6. **Decide what belongs in this repo.** From the spec, the standards and the code, decide which scenarios this repository implements. Do not add behavior the spec does not describe, and do not drop any that belongs here.
 
 7. **Write `specline/specs/<capability>/plan.md`.** If a plan is already there, ask whether to replace it. Order the steps by dependency, each small enough for one pull request, with these rules:
    - Every step complies with the standards: coding, architecture, data handling and testing. If a step would break a standard, change the step. If the spec cannot be met without breaking one, stop and list the conflict under Deviations for a human. Never deviate silently.
-   - The first step writes one test per scenario this repository implements, before any implementation. Each test cites its scenario id exactly as `specline: <id>` (in a display name, annotation or comment), so `specline check` can find it.
+   - The first step writes one test per scenario this repository implements, before any implementation. Each test cites its scenario id exactly as `spec: <id>` (in a display name, annotation or comment), so `specline check` can find it.
    - The last step runs this repository's full test suite (find the command in its build files) and fixes failures. The capability is done only when every test passes. specline does not run tests, so the plan names the command.
-   - Where some scenarios already have tests, plan new tests and code only for the ones without, and for tested ones add a step only if the test no longer matches the spec. An existing test that covers a scenario but does not cite it yet (common when the spec was written from existing code) gets a step to add the `specline: <id>` citation, with no other change. List the existing tests in the table.
+   - Where some scenarios already have tests, plan new tests and code only for the ones without, and for tested ones add a step only if the test no longer matches the spec. An existing test that covers a scenario but does not cite it yet (common when the spec was written from existing code) gets a step to add the `spec: <id>` citation, with no other change. List the existing tests in the table.
 
    Use this format:
    - `# Plan: <capability>`

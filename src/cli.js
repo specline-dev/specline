@@ -12,7 +12,7 @@ Usage:
                             specs               a specs-only repo (recommended for two repos)
                             backend | frontend  a code repo; --specs points it at the specs repo
   specline check [dir]    Validate the specs and standards folders. For each capability with a plan.md,
-                          also check that every scenario is cited by a test ("specline: <id>")
+                          also check that every applicable scenario has a source citation ("spec: <id>")
   specline <command> --help
                           Show a command's usage
   specline --help         Show this help

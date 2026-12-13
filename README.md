@@ -12,7 +12,7 @@ Specline is spec-driven development with one durable artifact: the spec. There i
 - **Don't redo what the agent already does.** Specline does not ship commands to explore, propose, implement or archive. It supplies the three things your agent can't: **your standards**, **your spec**, and **a way to verify the spec was implemented**.
 - **Few files, small files.** Standards are short files split by concern and by area (backend, frontend), and a plan reads only the relevant ones.
 - **Specs describe the product, not a repository.** A spec never says "backend" or "frontend". Which repo does what is decided when a plan is written.
-- **Tests are the proof.** Every scenario has an id, and every id must be cited by a test. No separate eval format.
+- **Trace scenarios to tests.** Every scenario has an id that its test should cite. `specline check` finds those references in source files; it does not judge or run the tests. No separate eval format.
 - **Git is the history.** Edit a spec in place so it says only what is true now. There are no archive folders, change proposals or "superseded" markers: `git log` and `git blame` say what changed and why.
 - **Plain and small.** Plain markdown, plain JSON, zero dependencies, offline. Few files and a short chain of commands.
 - **Common words, no jargon.** Other frameworks coin names such as "constitution" (Spec Kit) or "steering" (Kiro) for what are essentially project rules and context. Specline says coding standards, architecture standards, spec, plan and tests.
@@ -26,7 +26,7 @@ You ask your agent, and the skills that `specline init` installs do the work:
 | `/specline-new password reset` | "Write a spec for password reset" | the spec: what must be true |
 | `/specline-plan password-reset` | "Plan password-reset" | an implementation plan: how your agent builds the spec, following your standards |
 | just ask your agent | "Implement the plan specline/specs/password-reset/plan.md" | code, tests first |
-| `/specline-verify password-reset` | "Verify password-reset" | proof it is implemented and tested |
+| `/specline-verify password-reset` | "Verify password-reset" | a review of the implementation and test results |
 
 A slash command always runs that skill. Plain wording usually works too, because your agent picks the skill that matches. specline works with Claude Code, Cursor, Codex CLI and Gemini CLI: Codex invokes a skill as `$specline-new` instead of `/specline-new`, and Gemini CLI has no slash command, so ask in plain words. See [Skills](docs/skills.md).
 
@@ -34,7 +34,11 @@ A slash command always runs that skill. Plain wording usually works too, because
 spec (what)  ->  implementation plan (how, per repo, disposable)  ->  tests that cite the spec  ->  verify
 ```
 
-The CLI has two commands. `init` sets a repo up once, and `check` validates your files and that every scenario has a test (fast enough for CI).
+The CLI has two commands. `init` sets a repo up once, and `check` validates your files and checks scenario references for planned capabilities (fast enough for CI).
+
+## When to use Specline
+
+Use Specline when a change has observable behavior worth keeping as a shared, testable contract, especially when it spans several parts of a product or has meaningful edge cases. For a typo, formatting change, or small local edit with no lasting behavior contract, ask your agent directly instead of creating a spec for it.
 
 ## Install
 
@@ -92,7 +96,7 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
 
    Your agent follows the implementation plan step by step; it does not decide the approach on its own.
 
-   The plan starts with one test per scenario, each citing its id as `specline: <id>`, and ends by running the full test suite.
+   The plan starts with one test per scenario, each citing its id as `spec: <id>`, and ends by running the full test suite.
 
 6. **Check it.**
 
@@ -100,7 +104,7 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
    specline check
    ```
 
-   This validates the specs and confirms that every scenario is cited by a test. It also warns when a spec changed after its plan was written, so you know to ask for a new plan. It is fast and offline, so it also suits CI. It does not run your tests, so passing `check` does not prove the spec is implemented. That proof comes from running your test suite, either yourself or through the verify skill in the next step.
+   This validates the specs and confirms that every applicable scenario is cited in your code as `spec: <id>`, normally in a test. It also warns when a spec changed after its plan was written, so you know to ask for a new plan. It is fast and offline, so it also suits CI. It does not determine whether a citation is in a meaningful test or run your tests. Check your test suite separately, either yourself or through the verify skill in the next step.
 
 7. **Verify it.**
 
@@ -112,7 +116,7 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
 
    Or tell your agent: *Verify password-reset*
 
-   The `specline-verify` skill reads each cited test and the code, runs the test suite and checks the changes against your standards. It reports what to fix, including behavior in the code that the spec does not describe, and says "Ready" only when every scenario is verified and the tests pass.
+   The `specline-verify` skill inspects each file with a scenario citation, confirms that a meaningful test covers it, reads the code, runs the test suite and checks the changes against your standards. It reports what to fix, including behavior in the code that the spec does not describe, and says "Ready" only when every scenario is verified and the tests pass.
 
 ## Learn more
 

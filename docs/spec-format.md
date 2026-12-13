@@ -2,6 +2,8 @@
 
 A spec lives at `specline/specs/<capability>/spec.md`. Name the capability for a durable behavior in kebab-case (`password-reset`, not `add-search-endpoint`).
 
+Use a spec when behavior is worth keeping as a shared, testable contract, especially for changes with several parts or meaningful edge cases. For a typo, formatting change, or small local edit with no lasting behavior contract, ask your agent directly instead.
+
 ```markdown
 # Password Reset
 
@@ -48,10 +50,10 @@ Edit the spec in place so it says only what is true now. Do not keep old version
 - each requirement uses SHALL or MUST and has at least one scenario
 - each scenario has a THEN step, and requirement names, and scenario names within a requirement, are unique (they form the scenario ids)
 - a code repo has a standards folder, and a repo that points at a specs repo can find it
-- for a capability with a written `plan.md`, every scenario is cited by a test, and no test cites a scenario that no longer exists (see [Commands](commands.md#check))
+- for a capability with a written `plan.md`, every applicable scenario is cited as `spec: <id>` in this repo's code, and no citation names a scenario that no longer exists (see [Commands](commands.md#check))
 
 Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, no `plan.md` yet, an empty `standards/` folder, a leftover `Standards:` line, and a `spec.md` newer than its `plan.md`.
 
 ## Scenario ids
 
-Every scenario has an id, `<capability>/<requirement>/<scenario>`, with each part lowercased and hyphenated. For the example above: `password-reset/link-expiry/expired-link-rejected`. Tests cite it; see [Commands](commands.md#check).
+Every scenario has an id, `<capability>/<requirement>/<scenario>`, with each part lowercased and hyphenated. For the example above: `password-reset/link-expiry/expired-link-rejected`. Its test should cite that id; `check` only confirms that the id is cited somewhere in this repo's code. See [Commands](commands.md#check).

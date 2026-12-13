@@ -7,7 +7,7 @@ export const slug = (text) =>
 /**
  * Lists every scenario in a spec with its derived id:
  *   <capability>/<requirement-slug>/<scenario-slug>
- * Tests cite that id as "specline: <id>".
+ * Tests cite that id as "spec: <id>".
  */
 export function scenarioIds(text, capability) {
   const found = [];

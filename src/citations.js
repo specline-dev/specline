@@ -13,9 +13,10 @@ const CODE_EXTENSIONS = new Set([
 ]);
 const MAX_FILE_BYTES = 1024 * 1024;
 const ID = '[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*';
-const CITATION = new RegExp(`specline:\\s*(${ID})`, 'g');
+// "spec:" must start a word, so "inspec: a/b/c" is not a citation
+const CITATION = new RegExp(`(?<![\\w-])spec:\\s*(${ID})`, 'g');
 
-/** Scans source files for "specline: <id>" citations. Returns Map<id, relative file paths>. */
+/** Scans source files for "spec: <id>" citations. Returns Map<id, relative file paths>. */
 export function findCitations(root) {
   const citations = new Map();
   const walk = (dir) => {
