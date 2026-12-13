@@ -28,7 +28,7 @@ There is no build or lint step. All tests live in `test/specline.test.js`. Updat
 
 `src/cli.js` is the entry point (the `bin`): it hand-parses flags per the `COMMANDS` table and dispatches to `init` and `check`. Each returns a process exit code, which `cli.js` assigns to `process.exitCode`. Pure logic (`validateSpec`, `compare`, `scenarioIds`) is kept separate from I/O so tests can call it directly.
 
-The CLI is deliberately only `init` and `check`. Writing specs, planning and verifying need the agent's judgment, so they are skills (`skills/`), not commands.
+The CLI is deliberately only `init` and `check`. Writing specs, planning, implementing and verifying need the agent's judgment, so they are skills (`skills/`), not commands.
 
 Core flow: **spec -> plan -> tests that cite the spec -> verify**.
 
@@ -37,7 +37,7 @@ Core flow: **spec -> plan -> tests that cite the spec -> verify**.
 - **`check`** validates the folder structure and spec format (`validateSpec`); errors fail, warnings do not. It scans the source of this repo plus every repo in `repos` (`src/citations.js`: `findAllCitations`, which skips `IGNORED_DIRS` and files over 1 MB) and requires 100% coverage of every valid spec: a scenario no repo cites, or an orphan citation, is an error. This is how one spec serves both a backend and a frontend repo. A listed repo that is not on disk is a warning and uncited scenarios become warnings too, since that repo may hold the test. A specs-only repo scans only the repos it lists. A cited scenario with no assertion-like word after its citation is a warning (`ASSERTION` in `citations.js`). `--results` (`src/results.js`) reads JUnit XML reports and matches tests to scenarios by `spec: <id>` in the test name: a failing test is an error, skipped or unnamed ones are warnings. Plans never decide what is checked (they are disposable), except for a stale-plan warning.
 - **`standards.js`** only lists `specline/standards/**/*.md`, for `check`. Which standards apply to a plan is decided by the `specline-plan` skill from the folders that exist, not from config.
 - **`init`** copies `templates/standards/` into `specline/` without overwriting, according to the `SETUPS` table (`monorepo`, `backend`, `frontend`, `specs`), and installs `skills/` twice, into `.claude/skills/` (Claude Code) and `.agents/skills/` (Cursor, Codex, Gemini CLI). `package.json` `files` ships `src`, `templates` and `skills`.
-- **`skills/`** are the agent skills (`specline-new`, `specline-plan`, `specline-verify`). They are part of the product, not wrappers: they hold the spec format, the planning rules and the verification procedure. A change to what `check` reports may need a matching skill edit.
+- **`skills/`** are the agent skills (`specline-new`, `specline-plan`, `specline-implement`, `specline-verify`). They are part of the product, not wrappers: they hold the spec format, the planning rules, the test-first implementation loop and the verification procedure. A change to what `check` reports may need a matching skill edit.
 
 Specs describe the product, never a repository ("backend"/"frontend" belongs only in standards, config and plans). The spec format is documented in `docs/spec-format.md`.
 

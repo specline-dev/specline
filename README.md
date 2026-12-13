@@ -25,7 +25,7 @@ You ask your agent, and the skills that `specline init` installs do the work:
 |---|---|---|
 | `/specline-new password reset` | "Write a spec for password reset" | the spec: what must be true |
 | `/specline-plan password-reset` | "Plan password-reset" | an implementation plan: how your agent builds the spec, following your standards |
-| just ask your agent | "Implement the plan specline/specs/password-reset/plan.md" | code, tests first |
+| `/specline-implement password-reset` | "Implement password-reset" | code, each scenario's test written and seen failing before its code |
 | `/specline-verify password-reset` | "Verify password-reset" | a review of the implementation and test results |
 
 A slash command always runs that skill. Plain wording usually works too, because your agent picks the skill that matches. specline works with Claude Code, Cursor, Codex CLI and Gemini CLI: Codex invokes a skill as `$specline-new` instead of `/specline-new`, and Gemini CLI has no slash command, so ask in plain words. See [Skills](docs/skills.md).
@@ -88,15 +88,15 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
 
    The `specline-plan` skill reads the spec, your standards and your code, and generates `specline/specs/password-reset/plan.md`. This is the implementation plan: the ordered steps, files and tests your agent will follow to implement the spec in this repo. Read it, especially any Deviations from your standards. A plan is disposable: ask for a new one when the spec or the code changes.
 
-5. **Implement it.** There is no skill for this step, because your agent already knows how.
+5. **Implement it.**
 
-   Tell your agent:
+   ```
+   /specline-implement password-reset
+   ```
 
-   > Implement the plan specline/specs/password-reset/plan.md
+   Or tell your agent: *Implement password-reset*
 
-   Your agent follows the implementation plan step by step; it does not decide the approach on its own.
-
-   The plan starts with tests for the scenarios, each citing the ids it covers as `spec: <id>`, and ends by running the full test suite.
+   The `specline-implement` skill follows the plan one scenario at a time: it makes the entry point exist, writes the scenario's test from its GIVEN/WHEN/THEN and sees it fail, then writes the code until it passes. Each test cites its ids as `spec: <id>`. It ends by running the full test suite and `specline check --results`.
 
 6. **Check it.**
 

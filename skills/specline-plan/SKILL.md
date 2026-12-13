@@ -7,7 +7,7 @@ description: Plan the implementation of a specline spec in this repository. Use 
 
 Turn a spec into an implementation plan for this repository that follows its standards.
 
-**Planning boundary:** this skill writes one file, `plan.md`. Do not write or change code or tests, and do not edit the spec. When the plan is done, stop and tell the user the next step: prompt the agent with `Implement the plan specline/specs/<capability>/plan.md`.
+**Planning boundary:** this skill writes one file, `plan.md`. Do not write or change code or tests, and do not edit the spec. When the plan is done, stop and tell the user the next step: run the `specline-implement` skill, for example `/specline-implement <capability>`, or ask the agent to implement the plan `specline/specs/<capability>/plan.md`.
 
 ## Steps
 
@@ -25,18 +25,18 @@ Turn a spec into an implementation plan for this repository that follows its sta
 
 7. **Write `specline/specs/<capability>/plan.md`.** If a plan is already there, ask whether to replace it. Order the steps by dependency, each small enough for one pull request, with these rules:
    - Every step complies with the standards: coding, architecture, data handling and testing. If a step would break a standard, change the step. If the spec cannot be met without breaking one, stop and list the conflict under Deviations for a human. Never deviate silently.
-   - The first step writes the tests for the scenarios this repository implements, before any implementation. Use one test per scenario, or one parameterized test that cites several scenarios when it asserts each of them. Each test cites every scenario id it covers exactly as `spec: <id>` (in a display name, annotation or comment), so `specline check` can find it.
+   - Work scenario by scenario, each test before its code. For each scenario, one step names the public entry point its test calls (the route, page or command, with request, response and error), then the test, then the implementation; `specline-implement` follows that order. One parameterized test may cite several scenarios when it asserts each of them. Each test cites every scenario id it covers exactly as `spec: <id>`, in its display name where the test runner reports it, so `specline check` can find it and match its result.
    - The last step runs this repository's full test suite (find the command in its build files) and fixes failures. The capability is done only when every test passes. specline does not run tests, so the plan names the command.
    - Where some scenarios already have tests, plan new tests and code only for the ones without, and for tested ones add a step only if the test no longer matches the spec. An existing test that covers a scenario but does not cite it yet (common when the spec was written from existing code) gets a step to add the `spec: <id>` citation, with no other change. List the existing tests in the table.
 
    Use this format:
    - `# Plan: <capability>`
    - `## Steps`: numbered, each naming the files it touches
-   - `## Scenario tests`: a table mapping each scenario id this repository implements to the test that covers it
+   - `## Scenario tests`: a table mapping each scenario id this repository implements to its test: the file, the level (endpoint or unit), and the GIVEN, WHEN and THEN the test sets up, performs and asserts
    - `## Not in this repo`: the scenario ids this repository does not implement, one per line, or `None`. This is for the reader only: `specline check` does not read it.
    - `## Deviations`: conflicts with the standards, or `None`
 
-8. **Report.** Give the path, the number of steps, any Deviations that need a human decision, and the scenarios left under Not in this repo. Then tell the user what to say next, using the real path: `Implement the plan specline/specs/<capability>/plan.md`. Stop there; do not start implementing.
+8. **Report.** Give the path, the number of steps, any Deviations that need a human decision, and the scenarios left under Not in this repo. Then tell the user what to say next: `/specline-implement <capability>` (or "Implement <capability>"). Stop there; do not start implementing.
 
 ## Guardrails
 
