@@ -13,7 +13,7 @@ Judge whether this repository really implements the capability's spec: every sce
 
 1. **Pick the capability.** Use the one the user named, or list the folders under the specs directory and ask. Confirm a `specline/` folder exists; if not, tell the user to run `specline init` and stop. Verification runs from a code repo, not from a specs-only repo (`"role": "specs"` in `specline/config.json`). That config file is optional and usually absent; check the listing of `specline/` to see whether it exists; never `cat` or `ls` the file by name, because a missing file makes the command fail. Read it only if the listing shows it.
 
-2. **Get the facts.** Run `specline check` (add the project directory as the last argument for another repo). For each capability with a `plan.md` it lists every scenario as `ok` (with the test files that cite it) or `n/a` (not in this repo, per `plan.md`), and reports a scenario with no test, or a citation to a scenario that no longer exists, as an `ERROR`. Exit code 1 means there are errors; the output is still the facts. A warning that `spec.md` changed after `plan.md` means the plan may be stale; mention it and judge against the spec. If the spec itself is invalid, or `plan.md` is missing, tell the user to fix that first (`specline-new`, `specline-plan`) and stop.
+2. **Get the facts.** Run `specline check` (add the project directory as the last argument for another repo). For each capability with a `plan.md` it lists every applicable scenario as `cited` (with source files containing a matching reference) or `n/a` (not in this repo, per `plan.md`), and reports a missing reference or a reference to a scenario that no longer exists as an `ERROR`. A citation is only a traceability match: it does not establish that the source file is a test or that the test is meaningful. Exit code 1 means there are errors; the output is still the facts. A warning that `spec.md` changed after `plan.md` means the plan may be stale; mention it and judge against the spec. If the spec itself is invalid, or `plan.md` is missing, tell the user to fix that first (`specline-new`, `specline-plan`) and stop.
 
 3. **Read the inputs.**
    - The spec: `specline/specs/<capability>/spec.md`, in the specs repo when `specline/config.json` has a `specs` path (relative to this repo's root).
@@ -21,12 +21,12 @@ Judge whether this repository really implements the capability's spec: every sce
    - The standards for this repo: the files in `specline/standards/`, including its folders (such as `backend/` or `frontend/`) and flat files such as `shared.md`. In a monorepo with several folders, ask which part to verify.
 
 4. **Judge.**
-   - **Scenarios.** For each `ok` scenario, read the cited test and the code it exercises, then decide:
+   - **Scenarios.** For each `cited` scenario, inspect the cited source file and the code it exercises. Confirm there is a meaningful test that cites the scenario, and then decide:
      - *verified*: the test sets up the WHEN/GIVEN, asserts the THEN, and the code delivers it
      - *weak test*: it cites the scenario but does not really assert the outcome (empty body, wrong assertion, the behavior mocked away)
      - *diverges*: the code does something different from the scenario or its requirement
 
-     Treat a scenario `check` reports as having no test as a failure and say which test and code are needed. Skip `n/a` scenarios. Report citations to scenarios that do not exist.
+     Treat a scenario `check` reports as having no source citation as a failure and say which test and code are needed. If the citation is outside a test, report that as a missing test. Skip `n/a` scenarios. Report citations to scenarios that do not exist.
    - **Requirements.** Where a requirement's SHALL statement says more than its scenarios do, check the code for that too. Also look for the spec being behind the code: use `git log` on the spec and on this capability's code and tests, and report behavior added since the spec last changed that no requirement describes. List it under Should fix as "spec is behind the code" with the fix (add the requirement through `specline-new`, or remove the behavior). Report undescribed behavior otherwise only if it contradicts the spec.
    - **Tests.** Run this repository's test suite (find the command in the build files) and report failures. If you cannot run it, say "tests not run" and why.
    - **Standards.** Review the files this capability added or changed (use `plan.md` and git) against the standards. Report real violations only, each with the rule it breaks. Check that every item under Deviations in `plan.md` was a deliberate decision.

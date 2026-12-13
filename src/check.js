@@ -95,12 +95,12 @@ export function validateSpec(text) {
   return issues;
 }
 
-/** One line per scenario: ok (with the tests that cite it) or n/a (not in this repo, per plan.md). Missing ones are reported as errors. */
-function testLines(scenarios, citations, { notHere }) {
+/** One line per scenario: cited (with source files containing the reference) or n/a. Missing citations are errors. */
+function scenarioLines(scenarios, citations, { notHere }) {
   const lines = [];
   for (const s of scenarios) {
     const files = citations.get(s.id);
-    if (files) lines.push(`  ok     ${s.id}  (${files.join(', ')})`);
+    if (files) lines.push(`  cited  ${s.id}  (${files.join(', ')})`);
     else if (notHere.some((n) => n.id === s.id)) lines.push(`  n/a    ${s.id}  (not in this repo, per plan.md)`);
   }
   return lines;
@@ -168,12 +168,12 @@ export function check(rootArg = '.') {
           if (lastChanged(specFile) > lastChanged(planFile)) {
             report('warning', where, 'spec.md changed after plan.md was written: the plan may be stale (ask your agent for a new plan)');
           }
-          // A written plan means this repo implements the capability: every scenario needs a test.
+          // A written plan means this repo implements the capability: every applicable scenario needs a source citation.
           citations ??= findCitations(root);
           const scenarios = scenarioIds(spec, name);
           const result = compare(scenarios, citations, name, notInThisRepo(readFileSync(planFile, 'utf8')));
-          for (const line of testLines(scenarios, citations, result)) console.log(line);
-          for (const s of result.missing) report('error', where, `scenario "${s.scenario}" has no test (cite: specline: ${s.id})`);
+          for (const line of scenarioLines(scenarios, citations, result)) console.log(line);
+          for (const s of result.missing) report('error', where, `scenario "${s.scenario}" has no source citation (expected in a test: spec: ${s.id})`);
           for (const id of result.orphans) report('error', where, `${id} is cited in ${citations.get(id).join(', ')} but is not in the spec`);
         }
       }
@@ -184,6 +184,6 @@ export function check(rootArg = '.') {
   console.log(
     `\nChecked ${capabilities} capabilit${capabilities === 1 ? 'y' : 'ies'}: ${errors} error(s), ${warnings} warning(s).`,
   );
-  if (citations) console.log('specline does not run tests. Run your test suite to confirm they pass.');
+  if (citations) console.log('specline does not run tests; it checks source citations only and does not evaluate whether they are meaningful. Run your test suite to confirm it passes.');
   return errors > 0 ? 1 : 0;
 }

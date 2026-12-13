@@ -336,12 +336,12 @@ test('check requires a test for every scenario once the plan exists', async () =
 
   mkdirSync(join(code, 'src/test'), { recursive: true });
   const testFile = join(code, 'src/test/ResetTest.java');
-  writeFileSync(testFile, '// specline: password-reset/link-expiry/expired-link-rejected\n');
+  writeFileSync(testFile, '// spec: password-reset/link-expiry/expired-link-rejected\n');
   assert.equal(await quiet(() => check(code)), 1);
 
   writeFileSync(
     testFile,
-    '// specline: password-reset/link-expiry/expired-link-rejected\n// specline: password-reset/link-expiry/fresh-link-accepted\n',
+    '// spec: password-reset/link-expiry/expired-link-rejected\n// spec: password-reset/link-expiry/fresh-link-accepted\n',
   );
   assert.equal(await quiet(() => check(code)), 0);
   assert.ok(findCitations(code).has('password-reset/link-expiry/expired-link-rejected'));
@@ -351,7 +351,7 @@ test('check fails on a citation of a scenario that is not in the spec', async ()
   const code = await plannedRepo();
   writeFileSync(
     join(code, 'ResetTest.java'),
-    '// specline: password-reset/link-expiry/expired-link-rejected\n// specline: password-reset/link-expiry/fresh-link-accepted\n// specline: password-reset/link-expiry/gone\n',
+    '// spec: password-reset/link-expiry/expired-link-rejected\n// spec: password-reset/link-expiry/fresh-link-accepted\n// spec: password-reset/link-expiry/gone\n',
   );
   assert.equal(await quiet(() => check(code)), 1);
 });
@@ -360,7 +360,7 @@ test('check skips scenarios the plan puts under "Not in this repo"', async () =>
   const code = await plannedRepo(
     '# Plan: password-reset\n\n## Not in this repo\n\n- password-reset/link-expiry/fresh-link-accepted\n',
   );
-  writeFileSync(join(code, 'ResetTest.java'), '// specline: password-reset/link-expiry/expired-link-rejected\n');
+  writeFileSync(join(code, 'ResetTest.java'), '// spec: password-reset/link-expiry/expired-link-rejected\n');
   assert.equal(await quiet(() => check(code)), 0);
 });
 
@@ -374,7 +374,7 @@ test('check says it does not run the tests, only when it looked for them', async
 test('check ignores citations in node_modules and does not look for tests in a specs-only repo', async () => {
   const dir = tmp();
   mkdirSync(join(dir, 'node_modules/x'), { recursive: true });
-  writeFileSync(join(dir, 'node_modules/x/a.js'), '// specline: cap/req/scn\n');
+  writeFileSync(join(dir, 'node_modules/x/a.js'), '// spec: cap/req/scn\n');
   assert.equal(findCitations(dir).size, 0);
 
   const specs = tmp();
@@ -459,7 +459,7 @@ test('check warns when the spec changed after the plan, and the warning does not
   mkdirSync(join(code, 'src/test'), { recursive: true });
   writeFileSync(
     join(code, 'src/test/ResetTest.java'),
-    '// specline: password-reset/link-expiry/expired-link-rejected\n// specline: password-reset/link-expiry/fresh-link-accepted\n',
+    '// spec: password-reset/link-expiry/expired-link-rejected\n// spec: password-reset/link-expiry/fresh-link-accepted\n',
   );
   const plan = join(code, 'specline/specs/password-reset/plan.md');
   const spec = join(loadProject(code).specsDir, 'password-reset/spec.md');
@@ -488,4 +488,14 @@ test('a committed file is dated by its commit, not by its modified time', () => 
   assert.equal(lastChanged(file), Date.UTC(2020, 0, 1));
   writeFileSync(file, 'two'); // local change: dated by its modified time
   assert.ok(lastChanged(file) > Date.UTC(2021, 0, 1));
+});
+
+test('a citation is "spec: <id>" at the start of a word, and the old marker is gone', () => {
+  const dir = tmp();
+  const id = 'password-reset/link-expiry/expired-link-rejected';
+  writeFileSync(join(dir, 'A.java'), `// spec: ${id}\n`);
+  writeFileSync(join(dir, 'B.java'), `// inspec: ${id}\n`);
+  writeFileSync(join(dir, 'C.java'), `// specline: ${id}\n`);
+  writeFileSync(join(dir, 'D.java'), `@DisplayName("spec:${id}")\n`);
+  assert.deepEqual(findCitations(dir).get(id), ['A.java', 'D.java']);
 });
