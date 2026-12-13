@@ -116,7 +116,7 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
 
    Or tell your agent: *Verify password-reset*
 
-   The `specline-verify` skill inspects each file with a scenario citation, confirms that a meaningful test covers it, reads the code, runs the test suite and checks the changes against your standards. It reports what to fix, including behavior in the code that the spec does not describe, and says "Ready" only when every scenario is verified and the tests pass.
+   The `specline-verify` skill inspects each file with a scenario citation, confirms that a meaningful test covers it, reads the code, runs the test suite and checks the changes against your standards. It reports what to fix, including behavior in the code that the spec does not describe, and says "Verified" only when every scenario is verified and the tests pass.
 
 ## Learn more
 

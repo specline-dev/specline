@@ -37,7 +37,7 @@ Judge whether this repository really implements the capability's spec: every sce
      - **Must fix:** missing or diverging scenarios, failing tests
      - **Should fix:** weak tests, standards violations
      - **Suggestions:** anything minor
-   - Finish with one line. Say "Ready" only if every applicable scenario is verified, the tests passed and there is nothing under Must fix. Otherwise say what blocks it, and name every check you could not perform. Never claim a check you skipped.
+   - Finish with one line. Say "Verified" only if every applicable scenario is verified, the tests passed and there is nothing under Must fix. Otherwise say what blocks it, and name every check you could not perform. Never claim a check you skipped.
 
 ## Guardrails
 
