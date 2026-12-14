@@ -40,6 +40,10 @@ A new command, flag, config key or markdown file has to earn its place. Before y
 
 PRs are squash-merged, so the PR title becomes the commit message. Write it in the imperative, for example `Fix check crash when specs folder is empty`.
 
+## Releases
+
+Merging to `main` runs the tests and then releases automatically, but only if the `version` in `package.json` has no GitHub release yet. To ship a change, bump the version in your PR (`npm version patch --no-git-tag-version`, or `minor`/`major`). The workflow then creates the tag and a GitHub release `vX.Y.Z` with notes generated from the merged PRs. If the version did not change, nothing is released. Publishing to npm is not automated yet.
+
 ## Code guidelines
 
 - ES modules, no dependencies, Node 18+.
