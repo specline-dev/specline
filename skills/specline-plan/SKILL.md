@@ -25,7 +25,7 @@ Turn a spec into an implementation plan for this repository that follows its sta
 
 7. **Write `specline/specs/<capability>/plan.md`.** If a plan is already there, ask whether to replace it. Order the steps by dependency, each small enough for one pull request, naming the public entry point (route, page or command, with its request, response and errors) that each scenario will be tested through, with these rules:
    - Every step complies with the standards: coding, architecture and data handling. If a step would break a standard, change the step. If the spec cannot be met without breaking one, stop and list the conflict under Deviations for a human. Never deviate silently.
-   - Plan the implementation only. Do not plan the scenario tests: `specline-implement` writes them as its last step, from the spec.
+   - Plan the implementation only. Do not plan the scenario tests: `specline-implement` writes them from the spec, first, and watches them fail before writing the code.
    - Where code for some scenarios already exists, plan changes only for what the spec needs that the code lacks.
 
    Use this format:

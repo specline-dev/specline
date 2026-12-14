@@ -26,6 +26,8 @@ Judge whether this repository really implements the capability's spec: every sce
      - *weak test*: it cites the scenario but does not really assert the outcome (empty body, wrong assertion, the behavior mocked away)
      - *diverges*: the code does something different from the scenario or its requirement
 
+     If git history or the implementation report shows a scenario test was changed after it first failed, check the change against the spec: a test loosened to fit the code is a *weak test*.
+
      Treat a scenario `check` reports as having no source citation as a failure and say which test and code are needed. If the citation is outside a test, report that as a missing test. Report citations to scenarios that do not exist.
    - **Requirements.** Where a requirement's SHALL statement says more than its scenarios do, check the code for that too. Also look for the spec being behind the code: use `git log` on the spec and on this capability's code and tests, and report behavior added since the spec last changed that no requirement describes. List it under Should fix as "spec is behind the code" with the fix (add the requirement through `specline-new`, or remove the behavior). Report undescribed behavior otherwise only if it contradicts the spec.
    - **Tests.** Run this repository's test suite (find the command in the build files) and report failures. If you cannot run it, say "tests not run" and why.
