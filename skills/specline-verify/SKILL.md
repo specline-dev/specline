@@ -21,7 +21,7 @@ Judge whether this repository really implements the capability's spec: every sce
    - The standards for this repo: the files in `specline/standards/`, including its folders (such as `backend/` or `frontend/`) and flat files such as `shared.md`. In a monorepo with several folders, ask which part to verify.
 
 4. **Judge.**
-   - **Scenarios.** For each `cited` scenario, inspect the cited source file and the code it exercises. Confirm there is a meaningful test that cites the scenario, and then decide:
+   - **Scenarios.** For each `cited` scenario, inspect the cited source file (scenario tests are usually in files named `...Scenario...`, apart from unit and integration tests) and the code it exercises. Confirm there is a meaningful test that cites the scenario, and then decide:
      - *verified*: the test sets up the WHEN/GIVEN, asserts the THEN, and the code delivers it
      - *weak test*: it cites the scenario but does not really assert the outcome (empty body, wrong assertion, the behavior mocked away)
      - *diverges*: the code does something different from the scenario or its requirement
