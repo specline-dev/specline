@@ -369,6 +369,60 @@ test('a bad "repos" list is rejected', async () => {
   assert.match(loadProject(specsRepo).error, /"repos" must be a list/);
 });
 
+/** threeRepos, with "testedIn" added to the specs repo config. */
+const withTestedIn = async (testedIn) => {
+  const repos = await threeRepos();
+  const config = { role: 'specs', repos: [repos.backend, repos.frontend], testedIn: testedIn(repos) };
+  writeFileSync(join(repos.specsRepo, 'specline/config.json'), JSON.stringify(config));
+  return repos;
+};
+
+test('testedIn requires a citation in every repo it names for a scenario', async () => {
+  const { specsRepo, backend, frontend } = await withTestedIn(({ backend, frontend }) => ({ [EXPIRED]: [backend, frontend] }));
+  writeFileSync(join(backend, 'ResetTest.java'), CITES_BOTH);
+  for (const dir of [backend, frontend, specsRepo]) {
+    const result = await capture(() => check(dir));
+    assert.equal(result.code, 1, dir);
+    assert.match(result.out, /must be tested in: /);
+    assert.match(result.out, /ERROR .*"Expired link rejected" is not tested in ".*": cite it in a test there/);
+    assert.doesNotMatch(result.out, /"Fresh link accepted" is not tested in/); // not listed: any repo will do
+  }
+  writeFileSync(join(frontend, 'reset.test.ts'), `// spec: ${EXPIRED}\n`);
+  for (const dir of [backend, frontend, specsRepo]) assert.equal(await quiet(() => check(dir)), 0, dir);
+});
+
+test('testedIn only warns when a repo it names is not on disk', async () => {
+  const { backend, frontend } = await withTestedIn(({ backend, frontend }) => ({ [EXPIRED]: [backend, frontend] }));
+  writeFileSync(join(backend, 'ResetTest.java'), CITES_BOTH);
+  rmSync(frontend, { recursive: true, force: true });
+  const result = await capture(() => check(backend));
+  assert.equal(result.code, 0);
+  assert.match(result.out, /warn .*"Expired link rejected" must be tested in ".*", which is not on disk; coverage is partial/);
+});
+
+test('testedIn naming a scenario that is not in the specs is an error', async () => {
+  const { backend } = await withTestedIn(({ backend }) => ({ 'password-reset/link-expiry/gone': [backend] }));
+  writeFileSync(join(backend, 'ResetTest.java'), CITES_BOTH);
+  const result = await capture(() => check(backend));
+  assert.equal(result.code, 1);
+  assert.match(result.out, /testedIn refers to a scenario that is not in the specs: password-reset\/link-expiry\/gone/);
+});
+
+test('a bad "testedIn" is rejected', async () => {
+  const cases = [
+    [() => [EXPIRED], /"testedIn" must map scenario ids/],
+    [({ backend }) => ({ 'Not An Id': [backend] }), /"testedIn" has an invalid scenario id: Not An Id/],
+    [() => ({ [EXPIRED]: [] }), /testedIn\[".*"\] must be a non-empty list/],
+    [({ backend }) => ({ [EXPIRED]: [backend, backend] }), /lists a repo more than once/],
+    [({ backend }) => ({ [EXPIRED]: [join(backend, '..', 'elsewhere')] }), /names a repo that is not listed in "repos"; add it there/],
+  ];
+  for (const [testedIn, message] of cases) {
+    const { specsRepo, backend } = await withTestedIn(testedIn);
+    assert.match(loadProject(backend).error, message);
+    assert.match(loadProject(specsRepo).error, message);
+  }
+});
+
 test('check says it does not run the tests, only when it looked for them', async () => {
   const withSpec = await codeRepo();
   assert.match(cli('check', withSpec).stdout, /specline does not run tests/);
@@ -412,7 +466,7 @@ test('check skips the test check for a spec that has errors', async () => {
 
 // ---- skills -----------------------------------------------------
 
-test('init installs the skills for the setup, never overwrites them, and can opt out', async () => {
+test('init installs the skills for the setup, replaces them on every run, and can opt out', async () => {
   const code = tmp();
   await quiet(() => init(code, 'backend'));
   for (const dir of ['.claude/skills', '.agents/skills']) {
@@ -432,10 +486,13 @@ test('init installs the skills for the setup, never overwrites them, and can opt
 
   const skillFile = join(code, '.claude/skills/specline-new/SKILL.md');
   writeFileSync(skillFile, 'mine');
+  const standard = join(code, 'specline/standards/backend/coding.md');
+  writeFileSync(standard, 'my standards');
   await quiet(() => init(code, 'backend'));
-  assert.equal(read(code, '.claude/skills/specline-new/SKILL.md'), 'mine');
   const shipped = readFileSync(fileURLToPath(new URL('../skills/specline-new/SKILL.md', import.meta.url)), 'utf8');
+  assert.equal(read(code, '.claude/skills/specline-new/SKILL.md'), shipped); // an outdated skill is replaced
   assert.equal(read(code, '.agents/skills/specline-new/SKILL.md'), shipped); // same skill in both folders
+  assert.equal(readFileSync(standard, 'utf8'), 'my standards'); // standards are never overwritten
 
   const bare = tmp();
   await quiet(() => init(bare, 'backend', { skills: false }));

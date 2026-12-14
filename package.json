@@ -1,6 +1,6 @@
 {
   "name": "@specline-dev/specline",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Minimalist spec-driven development: specs per capability, plans generated on demand.",
   "type": "module",
   "bin": {

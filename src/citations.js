@@ -58,11 +58,13 @@ export function findCitations(root, asserted = new Set()) {
  * Scans several repos and merges their citations. With more than one root, file paths are
  * prefixed with the repo folder name. Roots that do not exist are skipped.
  */
-export function findAllCitations(roots, asserted = new Set()) {
+export function findAllCitations(roots, asserted = new Set(), byRepo = null) {
   const merged = new Map();
   for (const root of roots) {
     if (!existsSync(root)) continue;
-    for (const [id, files] of findCitations(root, asserted)) {
+    const repoCitations = findCitations(root, asserted);
+    byRepo?.set(root, repoCitations);
+    for (const [id, files] of repoCitations) {
       const list = merged.get(id) ?? [];
       for (const f of files) list.push(roots.length > 1 ? `${basename(root)}/${f}` : f);
       merged.set(id, list);
