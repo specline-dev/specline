@@ -7,7 +7,7 @@ Both commands accept an optional project directory as the last argument, for exa
 | `init [dir] [--setup S] [--specs PATH] [--no-skills]` | Scaffolds `specline/` for a [setup](setups.md) and installs the [skills](skills.md) into `.claude/skills/` and `.agents/skills/`. Never overwrites existing files. | the setup is unknown, or `--specs` is used with a setup that can't take it |
 | `check [dir] [--results PATH]` | Validates the folder structure and every spec. Checks that every scenario id of every spec is cited as `spec: <id>` in this repo's code or in the code repos listed in `repos`, normally in a test. Fast and offline; safe for CI and pre-commit. With `--results`, also reads your test reports. | any error is found, including a failing test in `--results` (warnings do not fail) |
 
-Writing specs, planning and verifying are done by your agent through the [skills](skills.md), not by commands.
+Writing specs, planning, implementing and verifying are done by your agent through the [skills](skills.md), not by commands.
 
 ## check
 

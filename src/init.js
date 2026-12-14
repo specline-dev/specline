@@ -14,9 +14,9 @@ const SKILL_DIRS = ['.claude/skills', '.agents/skills'];
  * specs:     a specs-only repo (recommended for a two-repo project): no standards.
  */
 export const SETUPS = {
-  monorepo: { skip: [], config: null, skills: ['specline-new', 'specline-plan', 'specline-verify'] },
-  backend: { skip: ['standards/frontend/', 'standards/shared.md'], config: null, skills: ['specline-new', 'specline-plan', 'specline-verify'] },
-  frontend: { skip: ['standards/backend/', 'standards/shared.md'], config: null, skills: ['specline-new', 'specline-plan', 'specline-verify'] },
+  monorepo: { skip: [], config: null, skills: ['specline-new', 'specline-plan', 'specline-implement', 'specline-verify'] },
+  backend: { skip: ['standards/frontend/', 'standards/shared.md'], config: null, skills: ['specline-new', 'specline-plan', 'specline-implement', 'specline-verify'] },
+  frontend: { skip: ['standards/backend/', 'standards/shared.md'], config: null, skills: ['specline-new', 'specline-plan', 'specline-implement', 'specline-verify'] },
   specs: { skip: ['standards/'], config: { role: 'specs' }, skills: ['specline-new'] },
 };
 

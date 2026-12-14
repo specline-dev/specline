@@ -65,6 +65,7 @@ Plan and verify from a code repo. Both read the spec from the specs repo and eve
 .agents/skills/                Cursor, Codex CLI, Gemini CLI (the same files)
   specline-new/SKILL.md        installed by init
   specline-plan/SKILL.md       installed by init (code repos)
+  specline-implement/SKILL.md  installed by init (code repos)
   specline-verify/SKILL.md     installed by init (code repos)
 specline/
   config.json                optional: { "specs", "role", "repos" }

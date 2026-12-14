@@ -416,7 +416,7 @@ test('init installs the skills for the setup, never overwrites them, and can opt
   const code = tmp();
   await quiet(() => init(code, 'backend'));
   for (const dir of ['.claude/skills', '.agents/skills']) {
-    for (const name of ['specline-new', 'specline-plan', 'specline-verify']) {
+    for (const name of ['specline-new', 'specline-plan', 'specline-implement', 'specline-verify']) {
       assert.ok(existsSync(join(code, dir, name, 'SKILL.md')), `${dir}/${name}`);
     }
   }
@@ -426,6 +426,7 @@ test('init installs the skills for the setup, never overwrites them, and can opt
   for (const dir of ['.claude/skills', '.agents/skills']) {
     assert.ok(existsSync(join(specsRepo, dir, 'specline-new/SKILL.md')), dir);
     assert.ok(!existsSync(join(specsRepo, dir, 'specline-plan')), dir);
+    assert.ok(!existsSync(join(specsRepo, dir, 'specline-implement')), dir);
     assert.ok(!existsSync(join(specsRepo, dir, 'specline-verify')), dir);
   }
 
