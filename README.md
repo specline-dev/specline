@@ -25,13 +25,13 @@ You ask your agent, and the skills that `specline init` installs do the work:
 |---|---|---|
 | `/specline-new password reset` | "Write a spec for password reset" | the spec: what must be true |
 | `/specline-plan password-reset` | "Plan password-reset" | an implementation plan: how your agent builds the spec, following your standards |
-| `/specline-implement password-reset` | "Implement password-reset" | the code, then a test for each scenario |
+| `/specline-implement password-reset` | "Implement password-reset" | a failing test for each scenario, then the code that makes it pass |
 | `/specline-verify password-reset` | "Verify password-reset" | a review of the implementation and test results |
 
 A slash command always runs that skill. Plain wording usually works too, because your agent picks the skill that matches. specline works with Claude Code, Cursor, Codex CLI and Gemini CLI: Codex invokes a skill as `$specline-new` instead of `/specline-new`, and Gemini CLI has no slash command, so ask in plain words. See [Skills](docs/skills.md).
 
 ```
-spec (what)  ->  implementation plan (how, per repo, disposable)  ->  implement, ending with tests that cite the spec  ->  verify
+spec (what)  ->  implementation plan (how, per repo, disposable)  ->  scenario tests that cite the spec (failing)  ->  implement until they pass  ->  verify
 ```
 
 The CLI has two commands. `init` sets a repo up (run it again after upgrading specline to update the skills), and `check` validates your files and checks scenario coverage (fast enough for CI).
@@ -98,7 +98,7 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
 
    Or tell your agent: *Implement password-reset*
 
-   The `specline-implement` skill follows the plan step by step. Its last step writes a scenario test for each scenario, from the spec and not from the code, in its own file such as `PasswordResetScenarioTest`. Each test is named `spec: <id> - <scenario name>`. The skill then runs the full test suite and `specline check --results`.
+   The `specline-implement` skill first writes a scenario test for each scenario, from the spec and not from the code, in its own file such as `PasswordResetScenarioTest`. Each test is named `spec: <id> - <scenario name>`. It runs them and confirms each one fails on its assertion, so a test that would pass anyway is caught before any code exists. Then it follows the plan step by step until the tests pass, and runs the full test suite and `specline check --results`.
 
    Scenario tests prove that the product does what the spec says, through its public interface. **Keep writing your normal unit and integration tests too.** They cover internals, edge cases and regressions that the spec does not describe, need no `spec:` citation, and are what pinpoint a bug when a scenario test fails. When a scenario's rule lives in a single function, a unit test that cites the scenario is enough.
 

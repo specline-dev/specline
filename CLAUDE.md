@@ -30,7 +30,7 @@ There is no build or lint step. All tests live in `test/specline.test.js`. Updat
 
 The CLI is deliberately only `init` and `check`. Writing specs, planning, implementing and verifying need the agent's judgment, so they are skills (`skills/`), not commands.
 
-Core flow: **spec -> plan -> implement, ending with tests that cite the spec -> verify**.
+Core flow: **spec -> plan -> scenario tests that cite the spec, watched failing -> implement until they pass -> verify**.
 
 - **Scenario ids** (`src/scenarios.js`): every `#### Scenario` in a spec gets the id `<capability>/<requirement>/<scenario>`, each part lowercased and hyphenated. Tests cite it as `spec: <id>` in any comment, annotation or display name. The `specline-plan` skill re-states this rule in prose, so changing the id format means editing the skills too.
 - **`project.js` / `loadProject`** resolves paths from the optional `specline/config.json` (`specs`, `role`, `repos`). Specs are read from `specsDir`, which can be in another repo, while standards and plans always live in the current repo. `role: "specs"` marks a specs-only repo, which has no standards or plans, and scans only the repos it lists. `repos`, read from the specs repo's config, lists every code repo whose source is scanned for citations.
