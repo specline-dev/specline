@@ -4,8 +4,8 @@ Both commands accept an optional project directory as the last argument, for exa
 
 | Command | What it does | Exit code 1 when |
 |---|---|---|
-| `init [dir] [--setup S] [--specs PATH] [--no-skills]` | Scaffolds `specline/` for a [setup](setups.md) and installs the [skills](skills.md) into `.claude/skills/` and `.agents/skills/`. Never overwrites existing files. | the setup is unknown, or `--specs` is used with a setup that can't take it |
-| `check [dir] [--results PATH]` | Validates the folder structure and every spec. Checks that every scenario id of every spec is cited as `spec: <id>` in this repo's code or in the code repos listed in `repos`, normally in a test. Fast and offline; safe for CI and pre-commit. With `--results`, also reads your test reports. | any error is found, including a failing test in `--results` (warnings do not fail) |
+| `init [dir] [--setup S] [--specs PATH] [--no-skills]` | Scaffolds `specline/` for a [setup](setups.md) and installs the [skills](skills.md) into `.claude/skills/` and `.agents/skills/`. Never overwrites existing standards or config; replaces the skills with this version's, so run it again after upgrading specline. | the setup is unknown, or `--specs` is used with a setup that can't take it |
+| `check [dir] [--results PATH]` | Validates the folder structure and every spec. Checks that every scenario id is cited as `spec: <id>` in this repo's code or in the code repos listed in `repos`, normally in a test. Optional `testedIn` requires a citation in each named repo. Fast and offline; safe for CI and pre-commit. With `--results`, also reads your test reports. | any error is found, including a failing test in `--results` (warnings do not fail) |
 
 Writing specs, planning, implementing and verifying are done by your agent through the [skills](skills.md), not by commands.
 
@@ -30,6 +30,21 @@ A spec can be implemented by several repos, for example a backend and a frontend
 ```
 
 Each code repo only points at the specs (`{ "specs": "../acme-specs" }`). Running `check` in any of them, or in the specs repo, scans this repo and every listed repo, and a scenario counts as cited when any of them cites it. In a repo that holds its own specs, a new spec fails `check` until its scenarios are cited, so write the tests with the spec.
+
+To require a scenario to be tested in a specific repo, add `testedIn` to the specs repo config; its keys are scenario ids and each value is one or more paths already listed in `repos`:
+
+```json
+{
+  "role": "specs",
+  "repos": ["../backend", "../frontend"],
+  "testedIn": {
+    "password-reset/link-expiry/expired-link-rejected": ["../backend"],
+    "password-reset/reset-form/expired-link-message": ["../frontend"]
+  }
+}
+```
+
+For a scenario listed in `testedIn`, `check` requires a citation in every repo named for it and prints them beside the scenario as "must be tested in". If one of them is not on disk, `check` warns that coverage is partial. Scenarios not listed keep the any-repo rule. Update `testedIn` when scenario ids change.
 
 If a listed repo is not on disk (for example a CI job that checks out only one repo), `check` warns that coverage is partial and reports uncited scenarios as warnings, not errors.
 

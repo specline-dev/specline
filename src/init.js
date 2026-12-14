@@ -30,9 +30,11 @@ function* walk(dir) {
 
 /**
  * Copies templates/ into <root>/specline/ for the chosen setup. Never overwrites
- * existing files. `options.specs` (backend/frontend only) points this repo at a
+ * existing files there. `options.specs` (backend/frontend only) points this repo at a
  * separate specs repo, so no local specs are scaffolded. Also installs the skills into
- * .claude/skills/ and .agents/skills/ (not for options.skills === false). Returns a process exit code.
+ * .claude/skills/ and .agents/skills/ (not for options.skills === false), replacing any
+ * existing copy: the skills are part of specline, so running init again updates them.
+ * Returns a process exit code.
  */
 export function init(rootArg = '.', setup = 'monorepo', options = {}) {
   const definition = SETUPS[setup];
@@ -56,6 +58,7 @@ export function init(rootArg = '.', setup = 'monorepo', options = {}) {
   const target = join(root, 'specline');
   let created = 0;
   let skipped = 0;
+  let updated = 0;
   console.log(`Setup: ${setup}\n`);
 
   const write = (rel, content, base = target, label = `specline/${rel}`) => {
@@ -86,13 +89,26 @@ export function init(rootArg = '.', setup = 'monorepo', options = {}) {
   if (options.skills !== false) {
     for (const dir of SKILL_DIRS) {
       for (const name of definition.skills) {
-        const rel = `${name}/SKILL.md`;
-        write(rel, readFileSync(join(SKILLS, rel)), join(root, dir), `${dir}/${rel}`);
+        const rel = `${dir}/${name}/SKILL.md`;
+        const dest = join(root, rel);
+        const content = readFileSync(join(SKILLS, name, 'SKILL.md'));
+        if (!existsSync(dest)) {
+          mkdirSync(dirname(dest), { recursive: true });
+          writeFileSync(dest, content);
+          console.log(`  create  ${rel}`);
+          created++;
+        } else if (!readFileSync(dest).equals(content)) {
+          writeFileSync(dest, content);
+          console.log(`  update  ${rel}`);
+          updated++;
+        } else {
+          console.log(`  current ${rel}`);
+        }
       }
     }
   }
 
-  console.log(`\nDone: ${created} created, ${skipped} skipped.`);
+  console.log(`\nDone: ${created} created, ${updated} updated, ${skipped} skipped.`);
   if (options.specs && !existsSync(resolve(root, options.specs))) {
     console.log(`Note: specs path "${options.specs}" does not exist yet. Clone or create the specs repo there.`);
   }

@@ -99,11 +99,17 @@ export function validateSpec(text) {
 const RESULT_LABEL = { passed: 'passing', failed: 'FAILING', skipped: 'skipped' };
 
 /** One line per cited scenario, with the source files containing the reference. */
-function scenarioLines(scenarios, citations, results) {
+function scenarioLines(scenarios, citations, results, testedIn, repoLabels) {
   const lines = [];
   for (const s of scenarios) {
     const files = citations.get(s.id);
-    if (files) lines.push(`  cited  ${s.id}  (${files.join(', ')})${results ? `  ${RESULT_LABEL[results.get(s.id)] ?? 'no result'}` : ''}`);
+    if (files) {
+      const repos = testedIn.get(s.id);
+      const testedInText = repos?.length
+        ? `  must be tested in: ${repos.map((repo) => repoLabels.get(repo) ?? repo).join(', ')}`
+        : '';
+      lines.push(`  cited  ${s.id}  (${files.join(', ')})${results ? `  ${RESULT_LABEL[results.get(s.id)] ?? 'no result'}` : ''}${testedInText}`);
+    }
   }
   return lines;
 }
@@ -124,7 +130,19 @@ export function check(rootArg = '.', { results: resultsPath } = {}) {
     console.error(project.error);
     return 1;
   }
-  const { root, base, specsDir, plansDir, standardsDir, isSpecsRepo, usesSpecsRepo, scanRoots } = project;
+  const {
+    root,
+    base,
+    specsDir,
+    plansDir,
+    standardsDir,
+    isSpecsRepo,
+    usesSpecsRepo,
+    scanRoots,
+    testedIn,
+    repoLabels,
+    testedInLocation,
+  } = project;
 
   if (!existsSync(base)) {
     console.error(`No specline/ folder in ${root}. Run "specline init" first.`);
@@ -154,6 +172,8 @@ export function check(rootArg = '.', { results: resultsPath } = {}) {
   let capabilities = 0;
   const asserted = new Set(); // scenario ids cited with an assertion nearby
   let citations = null; // scanned once, and only if some capability has a valid spec
+  let citationsByRepo = null;
+  const knownScenarioIds = new Set();
   if (!existsSync(specsDir)) {
     // A new repo has no specs folder until the first spec is written; a wrong "specs" path is a mistake.
     if (usesSpecsRepo) report('error', 'specs', `specs folder not found: ${specsDir} (check "specs" in specline/config.json)`);
@@ -173,6 +193,7 @@ export function check(rootArg = '.', { results: resultsPath } = {}) {
         report('error', where, 'spec.md is missing');
       } else {
         const text = readFileSync(specFile, 'utf8');
+        for (const scenario of scenarioIds(text, name)) knownScenarioIds.add(scenario.id);
         const issues = validateSpec(text);
         for (const issue of issues) report(issue.level, `${where}/spec.md`, issue.message);
         if (!issues.some((i) => i.level === 'error')) spec = text;
@@ -187,12 +208,23 @@ export function check(rootArg = '.', { results: resultsPath } = {}) {
       }
       if (checksCoverage && spec) {
         // Every scenario needs a source citation in one of the repos.
-        citations ??= findAllCitations(scanRoots, asserted);
+        citationsByRepo ??= new Map();
+        citations ??= findAllCitations(scanRoots, asserted, citationsByRepo);
         const scenarios = scenarioIds(spec, name);
         const result = compare(scenarios, citations, name);
-        for (const line of scenarioLines(scenarios, citations, results)) console.log(line);
+        for (const line of scenarioLines(scenarios, citations, results, testedIn, repoLabels)) console.log(line);
         const passing = result.covered.filter((s) => results?.get(s.id) === 'passed').length;
         console.log(`  reference completeness: ${result.covered.length} of ${scenarios.length} scenarios cited${results ? `, ${passing} passing in the results` : ''} (${name})`);
+        for (const s of scenarios) {
+          for (const repo of testedIn.get(s.id) ?? []) {
+            const label = repoLabels.get(repo) ?? repo;
+            if (!existsSync(repo)) {
+              report('warning', where, `scenario "${s.scenario}" must be tested in "${label}", which is not on disk; coverage is partial`);
+            } else if (!citationsByRepo.get(repo)?.has(s.id)) {
+              report('error', where, `scenario "${s.scenario}" is not tested in "${label}": cite it in a test there (spec: ${s.id})`);
+            }
+          }
+        }
         for (const s of result.covered) {
           if (!asserted.has(s.id)) report('warning', where, `scenario "${s.scenario}" is cited in ${citations.get(s.id).join(', ')} but no assertion follows the citation: check that the test asserts the THEN (spec: ${s.id})`);
           if (!results) continue;
@@ -201,11 +233,20 @@ export function check(rootArg = '.', { results: resultsPath } = {}) {
           else if (status === 'skipped') report('warning', where, `scenario "${s.scenario}" has only skipped tests in the results (spec: ${s.id})`);
           else if (!status) report('warning', where, `scenario "${s.scenario}" is cited but no test in the results names it; put "spec: ${s.id}" in the test's display name so its result can be found`);
         }
-        for (const s of result.missing) report(coverageLevel, where, `scenario "${s.scenario}" has no source citation (expected in a test: spec: ${s.id})`);
+        for (const s of result.missing) {
+          if (testedIn.has(s.id)) continue; // the per-repo report above is more useful
+          report(coverageLevel, where, `scenario "${s.scenario}" has no source citation (expected in a test: spec: ${s.id})`);
+        }
         for (const id of result.orphans) report('error', where, `${id} is cited in ${citations.get(id).join(', ')} but is not in the spec`);
       }
     }
     if (capabilities === 0) report('warning', 'specs', 'no capabilities yet');
+  }
+
+  for (const id of testedIn.keys()) {
+    if (!knownScenarioIds.has(id)) {
+      report('error', testedInLocation, `testedIn refers to a scenario that is not in the specs: ${id}`);
+    }
   }
 
   console.log(

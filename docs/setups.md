@@ -86,4 +86,4 @@ specline/
       plan.md                this repo's plan, written by your agent from the spec
 ```
 
-`config.json` keys: `specs` (path to the specs repo), `role` (`"specs"` for a specs-only repo) and `repos` (in the specs repo: the code repos whose tests `check` scans, as paths relative to the specs repo). `init` writes the file only when it needs one.
+`config.json` keys: `specs` (path to the specs repo), `role` (`"specs"` for a specs-only repo), `repos` (in the specs repo: code repos whose tests `check` scans, as paths relative to the specs repo), and optional `testedIn` (in the specs repo: scenario ids mapped to the repos that must each cite them; those repos must also be in `repos`). `init` writes the file only when it needs one.

@@ -34,7 +34,7 @@ A slash command always runs that skill. Plain wording usually works too, because
 spec (what)  ->  implementation plan (how, per repo, disposable)  ->  implement, ending with tests that cite the spec  ->  verify
 ```
 
-The CLI has two commands. `init` sets a repo up once, and `check` validates your files and checks that every scenario is cited in your code (fast enough for CI).
+The CLI has two commands. `init` sets a repo up (run it again after upgrading specline to update the skills), and `check` validates your files and checks scenario coverage (fast enough for CI).
 
 ## When to use Specline
 
@@ -64,6 +64,8 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
 
 3. **Write the spec.**
 
+   Already have a feature in production? Start there for the easiest first run: ask your agent, *Write a spec for the current behavior of password reset.* The skill reads the code and tests, drafts the behavior, and lists the evidence behind each scenario. It raises suspected bugs as questions for you to decide.
+
    Type:
 
    ```
@@ -72,9 +74,9 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
 
    Or tell your agent: *Write a spec for password reset*
 
-   The `specline-new` skill asks what it needs and writes `specline/specs/password-reset/spec.md`, then runs `specline check` until it is clean. Read it and fix anything wrong: the spec is the one artifact you keep.
+   For new behavior, the `specline-new` skill asks what it needs and writes `specline/specs/password-reset/spec.md`, then checks its format. In a code repo, missing scenario citations are expected until tests cite them. Read the spec and fix anything wrong: it is the one artifact you keep.
 
-   Already have the code? Say so (*Write a spec for what the password reset does today*) and the skill drafts the spec from the code and tests, and lists the code behind each scenario. Anything that looks like a bug comes back as a question, not a requirement.
+   You can also use this path to document current behavior before adopting the full spec-plan-implement workflow. Anything that looks like a bug comes back as a question, not a requirement.
 
 4. **Plan it.**
 
