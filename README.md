@@ -25,7 +25,7 @@ You ask your agent, and the skills that `specline init` installs do the work:
 |---|---|---|
 | `/specline-new password reset` | "Write a spec for password reset" | the spec: what must be true |
 | `/specline-plan password-reset` | "Plan password-reset" | an implementation plan: how your agent builds the spec, following your standards |
-| `/specline-implement password-reset` | "Implement password-reset" | code, each scenario's test written and seen failing before its code |
+| `/specline-implement password-reset` | "Implement password-reset" | the code, then a test for each scenario |
 | `/specline-verify password-reset` | "Verify password-reset" | a review of the implementation and test results |
 
 A slash command always runs that skill. Plain wording usually works too, because your agent picks the skill that matches. specline works with Claude Code, Cursor, Codex CLI and Gemini CLI: Codex invokes a skill as `$specline-new` instead of `/specline-new`, and Gemini CLI has no slash command, so ask in plain words. See [Skills](docs/skills.md).
@@ -96,7 +96,7 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
 
    Or tell your agent: *Implement password-reset*
 
-   The `specline-implement` skill follows the plan one scenario at a time: it makes the entry point exist, writes the scenario's test from its GIVEN/WHEN/THEN and sees it fail, then writes the code until it passes. Each test cites its ids as `spec: <id>`. It ends by running the full test suite and `specline check --results`.
+   The `specline-implement` skill follows the plan step by step. Its last step writes a test for each scenario from the spec, named `spec: <id> - <scenario name>`, runs the full test suite and runs `specline check --results`.
 
 6. **Check it.**
 

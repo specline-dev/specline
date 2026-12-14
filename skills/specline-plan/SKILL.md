@@ -23,16 +23,15 @@ Turn a spec into an implementation plan for this repository that follows its sta
 
 6. **Decide what belongs in this repo.** From the spec, the standards and the code, decide which scenarios this repository implements. Do not add behavior the spec does not describe, and do not drop any that belongs here. Scenarios another repository implements are left out of the steps and listed under Not in this repo; `specline check` finds their tests in that repository through `repos` in the specs repo's `specline/config.json`, so if it is not listed there, tell the user to add it.
 
-7. **Write `specline/specs/<capability>/plan.md`.** If a plan is already there, ask whether to replace it. Order the steps by dependency, each small enough for one pull request, with these rules:
-   - Every step complies with the standards: coding, architecture, data handling and testing. If a step would break a standard, change the step. If the spec cannot be met without breaking one, stop and list the conflict under Deviations for a human. Never deviate silently.
-   - Work scenario by scenario, each test before its code. For each scenario, one step names the public entry point its test calls (the route, page or command, with request, response and error), then the test, then the implementation; `specline-implement` follows that order. One parameterized test may cite several scenarios when it asserts each of them. Each test cites every scenario id it covers exactly as `spec: <id>`, in its display name where the test runner reports it, so `specline check` can find it and match its result.
-   - The last step runs this repository's full test suite (find the command in its build files) and fixes failures. The capability is done only when every test passes. specline does not run tests, so the plan names the command.
-   - Where some scenarios already have tests, plan new tests and code only for the ones without, and for tested ones add a step only if the test no longer matches the spec. An existing test that covers a scenario but does not cite it yet (common when the spec was written from existing code) gets a step to add the `spec: <id>` citation, with no other change. List the existing tests in the table.
+7. **Write `specline/specs/<capability>/plan.md`.** If a plan is already there, ask whether to replace it. Order the steps by dependency, each small enough for one pull request, naming the public entry point (route, page or command, with its request, response and errors) that each scenario will be tested through, with these rules:
+   - Every step complies with the standards: coding, architecture and data handling. If a step would break a standard, change the step. If the spec cannot be met without breaking one, stop and list the conflict under Deviations for a human. Never deviate silently.
+   - Plan the implementation only. Do not plan the scenario tests: `specline-implement` writes them as its last step, from the spec.
+   - Where code for some scenarios already exists, plan changes only for what the spec needs that the code lacks.
 
    Use this format:
    - `# Plan: <capability>`
    - `## Steps`: numbered, each naming the files it touches
-   - `## Scenario tests`: a table mapping each scenario id this repository implements to its test: the file, the level (endpoint or unit), and the GIVEN, WHEN and THEN the test sets up, performs and asserts
+   - `## Scenarios in this repo`: the scenario ids this repository implements, one per line, so `specline-implement` knows which ones to test. Add the existing test after an id when one already covers it.
    - `## Not in this repo`: the scenario ids this repository does not implement, one per line, or `None`. This is for the reader only: `specline check` does not read it.
    - `## Deviations`: conflicts with the standards, or `None`
 
