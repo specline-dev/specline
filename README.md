@@ -42,11 +42,13 @@ Use Specline when a change has observable behavior worth keeping as a shared, te
 
 ## Install
 
-Requires Node.js 18 or newer. No dependencies.
+Requires Node.js 18 or newer and git. No dependencies.
 
 ```bash
-npm install -g @specline-dev/specline
+npm install -g github:specline-dev/specline#v0.2.0
 ```
+
+Use the [latest release](https://github.com/specline-dev/specline/releases) tag. To try it without installing: `npx github:specline-dev/specline#v0.2.0 init`. To upgrade, install the new tag, then run `specline init` again in each repo, with the same `--setup`, to update the skills.
 
 ## Quick start
 
