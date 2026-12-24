@@ -12,7 +12,7 @@ Specline is spec-driven development with one durable artifact: the spec. There i
 - **Don't redo what the agent already does.** Specline does not ship commands to explore, propose or archive, and its only commands are `init` and `check`: the rest are skills your agent follows. It supplies the three things your agent can't: **your standards**, **your spec**, and **a way to verify the spec was implemented**.
 - **Few files, small files.** Standards are short files split by concern and by area (backend, frontend), and a plan reads only the relevant ones.
 - **Specs describe the product, not a repository.** A spec never says "backend" or "frontend". Which repo does what is decided when a plan is written.
-- **Trace scenarios to tests.** Every scenario has an id that its test should cite. `specline check` finds those references in source files; it does not judge or run the tests. No separate eval format. These scenario tests sit alongside your normal unit and integration tests, which you keep writing; they do not replace them.
+- **Trace scenarios to tests.** Every scenario has an id that a test proving its outcome must cite. Reuse unit, integration or end-to-end tests when they already cover the behavior; add a test only for a gap. `specline check` finds references in source files, but does not judge or run the tests. No separate eval format.
 - **Git is the history.** Edit a spec in place so it says only what is true now. There are no archive folders, change proposals or "superseded" markers: `git log` and `git blame` say what changed and why.
 - **Plain and small.** Plain markdown, plain JSON, zero dependencies, offline. Few files and a short chain of commands.
 - **Common words, no jargon.** Other frameworks coin names such as "constitution" (Spec Kit) or "steering" (Kiro) for what are essentially project rules and context. Specline says coding standards, architecture standards, spec, plan and tests.
@@ -25,13 +25,13 @@ You ask your agent, and the skills that `specline init` installs do the work:
 |---|---|---|
 | `/specline-new password reset` | "Write a spec for password reset" | the spec: what must be true |
 | `/specline-plan password-reset` | "Plan password-reset" | an implementation plan: how your agent builds the spec, following your standards |
-| `/specline-implement password-reset` | "Implement password-reset" | a failing test for each scenario, then the code that makes it pass |
+| `/specline-implement password-reset` | "Implement password-reset" | tests for uncovered scenario behavior, then the code that makes them pass |
 | `/specline-verify password-reset` | "Verify password-reset" | a review of the implementation and test results |
 
 A slash command always runs that skill. Plain wording usually works too, because your agent picks the skill that matches. specline works with Claude Code, Cursor, Codex CLI and Gemini CLI: Codex invokes a skill as `$specline-new` instead of `/specline-new`, and Gemini CLI has no slash command, so ask in plain words. See [Skills](docs/skills.md).
 
 ```
-spec (what)  ->  implementation plan (how, per repo, disposable)  ->  scenario tests that cite the spec (failing)  ->  implement until they pass  ->  verify
+spec (what)  ->  implementation plan (how, per repo, disposable)  ->  tests that cite the spec where they prove its scenarios  ->  implement and verify
 ```
 
 The CLI has two commands. `init` sets a repo up (run it again after upgrading specline to update the skills), and `check` validates your files and checks scenario coverage (fast enough for CI).
@@ -100,9 +100,9 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
 
    Or tell your agent: *Implement password-reset*
 
-   The `specline-implement` skill first writes a scenario test for each scenario, from the spec and not from the code, in its own file such as `PasswordResetScenarioTest`. Each test is named `spec: <id> - <scenario name>`. It runs them and confirms each one fails on its assertion, so a test that would pass anyway is caught before any code exists. Then it follows the plan step by step until the tests pass, and runs the full test suite and `specline check --results`.
+   The `specline-implement` skill maps each scenario to an existing test that proves it, or adds a test if coverage is missing. A test is named `spec: <id> - <scenario name>` so its result can be traced to the spec. New tests are run before implementation and must fail on the expected assertion. Then the skill follows the plan until the tests pass, and runs the full test suite and `specline check --results`.
 
-   Scenario tests prove that the product does what the spec says, through its public interface. **Keep writing your normal unit and integration tests too.** They cover internals, edge cases and regressions that the spec does not describe, need no `spec:` citation, and are what pinpoint a bug when a scenario test fails. When a scenario's rule lives in a single function, a unit test that cites the scenario is enough.
+   A spec scenario describes an observable outcome. A unit, integration or end-to-end test can prove it; choose the level that checks the outcome without duplicating an existing test. Cite a test with `spec: <id>` only when its assertions cover that scenario. Keep other tests for internals, edge cases and regressions too.
 
 6. **Check it.**
 
@@ -110,7 +110,7 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
    specline check
    ```
 
-   This validates the specs and confirms that every scenario is cited in your code as `spec: <id>`, normally in a test. It also warns when a spec changed after its plan was written, so you know to ask for a new plan. It is fast and offline, so it also suits CI. It warns when no assertion follows a citation. It does not run your tests, but `specline check --results <report folder>` reads your JUnit XML test reports and fails on a scenario whose test failed. It does not determine whether a test is meaningful. Check your test suite separately, either yourself or through the verify skill in the next step.
+   This validates the specs and confirms that every scenario is cited in your code as `spec: <id>`, normally in a test. It also warns when a spec changed after its plan was written, so you know to ask for a new plan. It is fast and offline, so it also suits CI. It warns when no assertion follows a citation. It does not run your tests, but `specline check --results <report folder>` reads your JUnit XML test reports and fails on a scenario whose test failed. It does not determine whether a test meaningfully proves the scenario. The verify skill reviews that next.
 
 7. **Verify it.**
 

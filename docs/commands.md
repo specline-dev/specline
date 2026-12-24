@@ -13,7 +13,7 @@ Writing specs, planning, implementing and verifying are done by your agent throu
 
 What `check` verifies about the specs is listed in [Spec format](spec-format.md#what-specline-check-verifies).
 
-**Scenario references.** A test should cite a scenario with `spec: <id>` in its display name, annotation or comment. One parameterized test may cite several scenarios when it asserts all of them. `check` searches supported source files for that text; it does not determine whether a match is in a test. The marker is `spec:`, not the tool's name, so your tests do not depend on specline. If your tests still use the old `specline: <id>` marker, replace it with `spec: <id>`.
+**Scenario references.** A test that proves a scenario should cite it with `spec: <id>` in its display name, annotation or comment. One test may cite several scenarios when it asserts each of them, and several tests may cite one scenario. `check` searches supported source files for that text; it does not determine whether a match is in a test or whether the test is meaningful. The verify skill checks that. The marker is `spec:`, not the tool's name, so your tests do not depend on specline.
 
 ```java
 @Test

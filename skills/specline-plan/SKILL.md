@@ -23,15 +23,15 @@ Turn a spec into an implementation plan for this repository that follows its sta
 
 6. **Decide what belongs in this repo.** If the specs repo's `specline/config.json` has `testedIn`, follow it: include the scenarios it names for this repo, and list those it names only for other repos under Not in this repo. A scenario named for several repos belongs in each of their plans. If `testedIn` conflicts with the code or product boundary, flag it for the user to resolve instead of silently changing it. For scenarios it does not list, decide from the spec and code which scenarios this repository implements. Do not add behavior the spec does not describe, and do not drop any that belongs here. Every repo named in `testedIn` must be listed under `repos` so `specline check` can find its tests.
 
-7. **Write `specline/specs/<capability>/plan.md`.** If a plan is already there, ask whether to replace it. Order the steps by dependency, each small enough for one pull request, naming the public entry point (route, page or command, with its request, response and errors) that each scenario will be tested through, with these rules:
+7. **Write `specline/specs/<capability>/plan.md`.** If a plan is already there, ask whether to replace it. Order the steps by dependency, each small enough for one pull request, naming the public entry point (API, page, command or function, with its inputs, outputs and errors) that exposes each scenario, with these rules:
    - Every step complies with the standards: coding, architecture and data handling. If a step would break a standard, change the step. If the spec cannot be met without breaking one, stop and list the conflict under Deviations for a human. Never deviate silently.
-   - Plan the implementation only. Do not plan the scenario tests: `specline-implement` writes them from the spec, first, and watches them fail before writing the code.
+   - Plan implementation steps only. Do not prescribe a separate test for every scenario; `specline-implement` maps scenarios to existing tests and adds coverage only where needed.
    - Where code for some scenarios already exists, plan changes only for what the spec needs that the code lacks.
 
    Use this format:
    - `# Plan: <capability>`
    - `## Steps`: numbered, each naming the files it touches
-   - `## Scenarios in this repo`: the scenario ids this repository implements, one per line, so `specline-implement` knows which ones to test. Add the existing test after an id when one already covers it.
+   - `## Scenarios in this repo`: the scenario ids this repository implements, one per line, so `specline-implement` knows which behaviors to map to tests. Add an existing test path after an id when one already proves it.
    - `## Not in this repo`: the scenario ids this repository does not implement, one per line, or `None`. This is for the reader only: `specline check` does not read it.
    - `## Deviations`: conflicts with the standards, or `None`
 

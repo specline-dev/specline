@@ -9,15 +9,6 @@ import { listStandards } from './standards.js';
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** True if the spec header still has the retired "Standards:" line. */
-const hasStandardsLine = (text) => {
-  for (const line of text.split(/\r?\n/)) {
-    if (/^##\s/.test(line)) return false;
-    if (/^Standards:/i.test(line)) return true;
-  }
-  return false;
-};
-
 /**
  * Validates one spec.md. Returns an array of { level, message }.
  *
@@ -35,9 +26,6 @@ export function validateSpec(text) {
   const lines = text.split(/\r?\n/);
   if (!lines.some((l) => /^# \S/.test(l))) err('missing a "# Title" heading');
   if (/\bTODO\b/.test(text)) warn('spec still contains TODO placeholders');
-  if (hasStandardsLine(text)) {
-    warn('the "Standards:" line is no longer used: standards are chosen when generating the plan');
-  }
   if (!lines.some((l) => /^## Purpose\s*$/.test(l))) err('missing a "## Purpose" section');
 
   const requirements = [];

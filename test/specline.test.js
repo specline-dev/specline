@@ -268,12 +268,6 @@ test('duplicate scenario names within a requirement are an error', () => {
   assert.ok(validateSpec(text).some((i) => /duplicate scenario/.test(i.message)));
 });
 
-test('the retired Standards line only produces a warning', () => {
-  const issues = validateSpec(VALID.replace('# Thing', '# Thing\nStandards: backend/coding'));
-  assert.ok(issues.every((i) => i.level === 'warning'));
-  assert.ok(issues.some((i) => /no longer used/.test(i.message)));
-});
-
 // ---- scenarios -----------------------------------------------------------
 
 test('scenario ids are derived from capability, requirement and scenario headings', () => {
@@ -563,12 +557,11 @@ test('a committed file is dated by its commit, not by its modified time', () => 
   assert.ok(lastChanged(file) > Date.UTC(2021, 0, 1));
 });
 
-test('a citation is "spec: <id>" at the start of a word, and the old marker is gone', () => {
+test('a citation is "spec: <id>" at the start of a word', () => {
   const dir = tmp();
   const id = 'password-reset/link-expiry/expired-link-rejected';
   writeFileSync(join(dir, 'A.java'), `// spec: ${id}\n`);
   writeFileSync(join(dir, 'B.java'), `// inspec: ${id}\n`);
-  writeFileSync(join(dir, 'C.java'), `// specline: ${id}\n`);
   writeFileSync(join(dir, 'D.java'), `@DisplayName("spec:${id}")\n`);
   assert.deepEqual(findCitations(dir).get(id), ['A.java', 'D.java']);
 });
