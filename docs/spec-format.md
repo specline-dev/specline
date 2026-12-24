@@ -39,6 +39,19 @@ Write specs at the level of the product, not a repository.
 
 The format is inspired by OpenSpec. It uses RFC 2119 wording (SHALL, MUST) for requirements and Given/When/Then for scenarios.
 
+## Rules that always hold
+
+Some requirements hold for every input, not just for an example. Write those as a scenario that starts with "any", next to the concrete ones:
+
+```markdown
+#### Scenario: Used link never works again
+- **GIVEN** any reset link that was already used
+- **WHEN** it is submitted again, any number of times
+- **THEN** the password is not changed
+```
+
+It is an ordinary scenario with an ordinary id. Its test should try many inputs: with a property-based testing library if the repo has one (such as fast-check, Hypothesis, jqwik or proptest), otherwise with a parameterized test.
+
 ## Changing a spec
 
 Edit the spec in place so it says only what is true now. Do not keep old versions, "superseded" notes or changelogs in it: `git log -p specline/specs/<capability>/spec.md` is the history, and `git blame` says when and why a requirement changed. Put the reason in the commit message.
@@ -52,7 +65,7 @@ Edit the spec in place so it says only what is true now. Do not keep old version
 - a code repo has a standards folder, and a repo that points at a specs repo can find it
 - every scenario of every spec is cited as `spec: <id>` in this repo's code or in the repos listed under `repos` in the specs repo's `config.json`, and no citation names a scenario that no longer exists (see [Commands](commands.md#check))
 
-Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, an empty `standards/` folder, and a `spec.md` newer than its `plan.md`.
+Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, an empty `standards/` folder, a scenario that changed after the test citing it, and a `spec.md` newer than its `plan.md`.
 
 ## Scenario ids
 

@@ -1,9 +1,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { compare, findAllCitations } from './citations.js';
-import { lastChanged } from './modified.js';
+import { committedVersions, lastChanged, lastChangedAll } from './modified.js';
 import { loadProject } from './project.js';
-import { scenarioIds, slug } from './scenarios.js';
+import { scenarioIds, slug, staleTests } from './scenarios.js';
 import { readResults } from './results.js';
 import { listStandards } from './standards.js';
 
@@ -102,6 +102,33 @@ function scenarioLines(scenarios, citations, results, testedIn, repoLabels) {
   return lines;
 }
 
+/**
+ * Prepares the search for stale tests. The returned function gives one capability's
+ * Map<scenario id, citing files that last changed before the scenario did>.
+ */
+function staleTestFinder(specsDir, citationsByRepo) {
+  const specFiles = readdirSync(specsDir).map((name) => `${name}/spec.md`).filter((file) => existsSync(join(specsDir, file)));
+  const specDates = lastChangedAll(specsDir, specFiles);
+  const specVersions = committedVersions(specsDir, specFiles);
+  let testDates = null; // looked up for all citing files at once, and only if some scenario ever changed
+  const dateOf = (repo, file) => {
+    testDates ??= new Map([...citationsByRepo].map(([root, citations]) => [root, lastChangedAll(root, [...new Set([...citations.values()].flat())])]));
+    return testDates.get(repo).get(file);
+  };
+  return (spec, name) => {
+    const file = `${name}/spec.md`;
+    const versions = [{ time: specDates.get(file), text: spec }, ...(specVersions.get(file) ?? [])];
+    const citedIn = (id) =>
+      [...citationsByRepo].flatMap(([repo, citations]) =>
+        (citations.get(id) ?? []).map((test) => ({
+          file: citationsByRepo.size > 1 ? `${basename(repo)}/${test}` : test,
+          time: () => dateOf(repo, test),
+        })),
+      );
+    return staleTests(versions, name, citedIn);
+  };
+}
+
 /** Checks the project at <rootArg>. Returns a process exit code (1 if any error). */
 export function check(rootArg = '.', { results: resultsPath } = {}) {
   let results = null; // Map<scenario id, passed|failed|skipped> from --results
@@ -159,8 +186,11 @@ export function check(rootArg = '.', { results: resultsPath } = {}) {
 
   let capabilities = 0;
   const asserted = new Set(); // scenario ids cited with an assertion nearby
-  let citations = null; // scanned once, and only if some capability has a valid spec
-  let citationsByRepo = null;
+  const citationsByRepo = new Map();
+  const citations = checksCoverage ? findAllCitations(scanRoots, asserted, citationsByRepo) : new Map();
+  let comparedCoverage = false; // whether any capability had a valid spec to compare with
+  let findStaleTests = null;
+  const capabilityNames = new Set();
   const knownScenarioIds = new Set();
   if (!existsSync(specsDir)) {
     // A new repo has no specs folder until the first spec is written; a wrong "specs" path is a mistake.
@@ -171,6 +201,7 @@ export function check(rootArg = '.', { results: resultsPath } = {}) {
       const dir = join(specsDir, name);
       if (!statSync(dir).isDirectory()) continue;
       capabilities++;
+      capabilityNames.add(name);
       const where = `specline/specs/${name}`;
 
       if (!KEBAB.test(name)) report('error', where, 'capability folder must be kebab-case');
@@ -196,8 +227,7 @@ export function check(rootArg = '.', { results: resultsPath } = {}) {
       }
       if (checksCoverage && spec) {
         // Every scenario needs a source citation in one of the repos.
-        citationsByRepo ??= new Map();
-        citations ??= findAllCitations(scanRoots, asserted, citationsByRepo);
+        comparedCoverage = true;
         const scenarios = scenarioIds(spec, name);
         const result = compare(scenarios, citations, name);
         for (const line of scenarioLines(scenarios, citations, results, testedIn, repoLabels)) console.log(line);
@@ -221,6 +251,11 @@ export function check(rootArg = '.', { results: resultsPath } = {}) {
           else if (status === 'skipped') report('warning', where, `scenario "${s.scenario}" has only skipped tests in the results (spec: ${s.id})`);
           else if (!status) report('warning', where, `scenario "${s.scenario}" is cited but no test in the results names it; put "spec: ${s.id}" in the test's display name so its result can be found`);
         }
+        findStaleTests ??= staleTestFinder(specsDir, citationsByRepo);
+        const stale = findStaleTests(spec, name);
+        for (const s of result.covered) {
+          if (stale.has(s.id)) report('warning', where, `scenario "${s.scenario}" changed after ${stale.get(s.id).join(', ')} last changed: check that the test still proves it, and update it if not (spec: ${s.id})`);
+        }
         for (const s of result.missing) {
           if (testedIn.has(s.id)) continue; // the per-repo report above is more useful
           report(coverageLevel, where, `scenario "${s.scenario}" has no source citation (expected in a test: spec: ${s.id})`);
@@ -229,6 +264,14 @@ export function check(rootArg = '.', { results: resultsPath } = {}) {
       }
     }
     if (capabilities === 0) report('warning', 'specs', 'no capabilities yet');
+  }
+
+  // Without the specs folder of a separate specs repo, every citation would look unknown.
+  if (existsSync(specsDir) || !usesSpecsRepo) {
+    for (const [id, files] of citations) {
+      const name = id.split('/')[0];
+      if (!capabilityNames.has(name)) report('error', 'specs', `${id} is cited in ${files.join(', ')} but there is no spec "${name}": remove the citation, or correct its id`);
+    }
   }
 
   for (const id of testedIn.keys()) {
@@ -240,7 +283,7 @@ export function check(rootArg = '.', { results: resultsPath } = {}) {
   console.log(
     `\nChecked ${capabilities} capabilit${capabilities === 1 ? 'y' : 'ies'}: ${errors} error(s), ${warnings} warning(s).`,
   );
-  if (citations && results) console.log('Test results were read from the report you gave; specline did not run the tests. Use specline-verify to judge whether each test is meaningful.');
-  else if (citations) console.log('Reference completeness only, not verification: specline does not run tests or check that a citation sits in a meaningful test. Run your test suite, and ask your agent to run specline-verify to confirm the spec is implemented.');
+  if (comparedCoverage && results) console.log('Test results were read from the report you gave; specline did not run the tests. Use specline-verify to judge whether each test is meaningful.');
+  else if (comparedCoverage) console.log('Reference completeness only, not verification: specline does not run tests or check that a citation sits in a meaningful test. Run your test suite, and ask your agent to run specline-verify to confirm the spec is implemented.');
   return errors > 0 ? 1 : 0;
 }

@@ -9,6 +9,7 @@ import { init as realInit } from '../src/init.js';
 import { check, validateSpec } from '../src/check.js';
 import { loadProject } from '../src/project.js';
 import { lastChanged } from '../src/modified.js';
+import { readResults } from '../src/results.js';
 import { scenarioIds } from '../src/scenarios.js';
 import { compare, findCitations } from '../src/citations.js';
 
@@ -625,4 +626,132 @@ test('check --results fails clearly when there are no reports', async () => {
   writeFileSync(join(empty, 'a.xml'), '<nothing/>');
   assert.equal(await quiet(() => check(code, { results: empty })), 1);
   assert.equal(cli('check', code, '--results', join(code, 'missing')).status, 1);
+});
+
+// ---- stale tests ---------------------------------------------------------
+
+const RESET_SPEC = `# Password Reset
+
+## Purpose
+Regain access.
+
+### Requirement: Link expiry
+The system SHALL reject a link older than 30 minutes.
+
+#### Scenario: Expired link rejected
+- **WHEN** the user submits a link issued 31 minutes ago
+- **THEN** the password is not changed
+- **AND** the user is told why
+
+### Requirement: Single use
+The system SHALL accept a link once.
+
+#### Scenario: Reused link rejected
+- **WHEN** the user submits a used link
+- **THEN** the password is not changed
+`;
+
+/** A git repo with RESET_SPEC and one test file per scenario, committed in 2020. Returns null if git is missing. */
+const datedRepo = async () => {
+  const dir = tmp();
+  const git = (year, ...args) => {
+    const date = `${year}-01-01T00:00:00Z`;
+    return spawnSync('git', args, { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } });
+  };
+  if (git(2020, 'init').status !== 0) return null;
+  const write = (file, text) => writeFileSync(join(dir, file), text);
+  const commit = (year) => {
+    git(year, 'add', '-A');
+    const done = git(year, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-m', 'change');
+    assert.equal(done.status, 0, done.stderr);
+  };
+  await quiet(() => realInit(dir, 'monorepo', { skills: false }));
+  mkdirSync(join(dir, 'specline/specs/password-reset'), { recursive: true });
+  const spec = 'specline/specs/password-reset/spec.md';
+  write(spec, RESET_SPEC);
+  write('expiry.test.js', "test('spec: password-reset/link-expiry/expired-link-rejected', () => assert(1));\n");
+  write('reuse.test.js', "test('spec: password-reset/single-use/reused-link-rejected', () => assert(1));\n");
+  commit(2020);
+  return { dir, spec, write, commit };
+};
+const STALE = /changed after .* last changed/g;
+const staleCount = (out) => (out.match(STALE) ?? []).length;
+
+test('check warns only about the scenario that changed after its test, until the test changes', async () => {
+  const repo = await datedRepo();
+  if (!repo) return;
+  const { dir, spec, write, commit } = repo;
+  assert.equal(staleCount((await capture(() => check(dir))).out), 0);
+
+  write(spec, RESET_SPEC.replace('31 minutes', '11 minutes'));
+  commit(2021);
+  const { code, out } = await capture(() => check(dir));
+  assert.equal(code, 0);
+  assert.equal(staleCount(out), 1);
+  assert.match(out, /"Expired link rejected" changed after expiry\.test\.js last changed/);
+
+  write('expiry.test.js', "test('spec: password-reset/link-expiry/expired-link-rejected', () => assert(2));\n");
+  commit(2022);
+  assert.equal(staleCount((await capture(() => check(dir))).out), 0);
+});
+
+test('a changed requirement or a removed step makes the test stale, a new scenario or reformatting does not', async () => {
+  const cases = [
+    [(s) => s.replace('30 minutes', '10 minutes'), 1],
+    [(s) => s.replace('- **AND** the user is told why\n', ''), 1],
+    [(s) => s.replace('### Requirement: Single use', '#### Scenario: Fresh link accepted\n- **WHEN** a fresh link is used\n- **THEN** it works\n\n### Requirement: Single use'), 0],
+    [(s) => s.replaceAll('**', '').replaceAll('\n- ', '\n\n-  ').replaceAll('\n', '\r\n'), 0],
+    [(s) => s.replace('Regain access.', 'Get back in.'), 0],
+  ];
+  for (const [edit, expected] of cases) {
+    const repo = await datedRepo();
+    if (!repo) return;
+    repo.write(repo.spec, edit(RESET_SPEC));
+    // not committed: a local edit counts too
+    assert.equal(staleCount((await capture(() => check(repo.dir))).out), expected, edit.toString());
+  }
+});
+
+test('a spec and test changed in the same commit are not stale', async () => {
+  const repo = await datedRepo();
+  if (!repo) return;
+  repo.write(repo.spec, RESET_SPEC.replace('31 minutes', '11 minutes'));
+  repo.write('expiry.test.js', "test('spec: password-reset/link-expiry/expired-link-rejected', () => assert(2));\n");
+  repo.commit(2021);
+  assert.equal(staleCount((await capture(() => check(repo.dir))).out), 0);
+});
+
+test('check fails on a citation of a capability that has no spec, even when no spec is left', async () => {
+  const dir = tmp();
+  await quiet(() => init(dir));
+  writeFileSync(join(dir, 'OldTest.java'), '// spec: old-login/lockout/locked-out\nassertTrue(x);\n');
+  let result = await capture(() => check(dir));
+  assert.equal(result.code, 1);
+  assert.match(result.out, /old-login\/lockout\/locked-out is cited in OldTest\.java but there is no spec "old-login"/);
+
+  rmSync(join(dir, 'specline/specs'), { recursive: true });
+  result = await capture(() => check(dir));
+  assert.equal(result.code, 1);
+  assert.match(result.out, /no spec "old-login"/);
+});
+
+test('--results finds a failing test whose name holds an unescaped ">"', () => {
+  const file = join(tmp(), 'r.xml');
+  writeFileSync(file, '<testsuite><testcase name="a > b/> spec: a/b/c"><failure/></testcase><testcase name=\'x > spec: d/e/f\'/></testsuite>');
+  assert.deepEqual([...readResults(file).results], [['a/b/c', 'failed'], ['d/e/f', 'passed']]);
+});
+
+test('assertions of property-based tests count as assertions', () => {
+  const bodies = {
+    'a.rs': 'proptest! { fn p(n in 0..9) { prop_assert_eq!(f(n), 0); } }',
+    'b.test.js': 'fc.assert(fc.property(fc.nat(), (n) => f(n) === 0));',
+    'c.py': '@given(integers())\ndef test_p(n):\n    assert f(n) == 0',
+  };
+  for (const [file, body] of Object.entries(bodies)) {
+    const dir = tmp();
+    writeFileSync(join(dir, file), `// spec: a/b/c\n${body}\n`);
+    const asserted = new Set();
+    findCitations(dir, asserted);
+    assert.ok(asserted.has('a/b/c'), file);
+  }
 });
