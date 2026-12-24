@@ -35,7 +35,7 @@ The system SHALL invalidate a reset link after it has been used once.
 - **THEN** the password is not changed
 ```
 
-Write specs at the level of the product, not a repository. A spec needs no `Standards:` line; that header is no longer used, and `check` warns if one is left over.
+Write specs at the level of the product, not a repository.
 
 The format is inspired by OpenSpec. It uses RFC 2119 wording (SHALL, MUST) for requirements and Given/When/Then for scenarios.
 
@@ -52,7 +52,7 @@ Edit the spec in place so it says only what is true now. Do not keep old version
 - a code repo has a standards folder, and a repo that points at a specs repo can find it
 - every scenario of every spec is cited as `spec: <id>` in this repo's code or in the repos listed under `repos` in the specs repo's `config.json`, and no citation names a scenario that no longer exists (see [Commands](commands.md#check))
 
-Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, an empty `standards/` folder, a leftover `Standards:` line, and a `spec.md` newer than its `plan.md`.
+Warnings, which do not fail the check: a scenario with no WHEN or GIVEN step, leftover `TODO` placeholders, an empty `standards/` folder, and a `spec.md` newer than its `plan.md`.
 
 ## Scenario ids
 
