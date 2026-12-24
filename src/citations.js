@@ -16,7 +16,7 @@ const ID = '[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*';
 // "spec:" must start a word, so "inspec: a/b/c" is not a citation
 export const CITATION = new RegExp(`(?<![\\w-])spec:\\s*(${ID})`, 'g');
 // A test body should check something: look for an assertion-like word soon after the citation
-const ASSERTION = /\b(assert\w*|expect\w*|should\w*|verify\w*|require\w*|t\.(?:Error|Fatal)\w*)\b/;
+const ASSERTION = /\b((?:prop_)?assert\w*|expect\w*|should\w*|verify\w*|require\w*|t\.(?:Error|Fatal)\w*)\b/;
 const ASSERTION_WINDOW_LINES = 30;
 
 /**

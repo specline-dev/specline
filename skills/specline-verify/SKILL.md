@@ -23,7 +23,7 @@ Judge whether this repository really implements the capability's spec: every sce
 4. **Judge.**
    - **Scenarios.** For each `cited` scenario, inspect the cited test and the code it exercises. The test may be a unit, integration or end-to-end test. Confirm it meaningfully asserts the scenario's THEN, then decide:
      - *verified*: the test sets up the WHEN/GIVEN, asserts the THEN, and the code delivers it
-     - *weak test*: it cites the scenario but does not really assert the outcome (empty body, wrong assertion, the behavior mocked away)
+     - *weak test*: it cites the scenario but does not really assert the outcome (empty body, wrong assertion, the behavior mocked away), or the scenario covers "any" input and the test tries a single example, or generates inputs that miss the cases that matter
      - *diverges*: the code does something different from the scenario or its requirement
 
      If git history or the implementation report shows a new test was changed after it first failed, check the change against the spec: a test loosened to fit the code is a *weak test*.

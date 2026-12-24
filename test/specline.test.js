@@ -740,3 +740,18 @@ test('--results finds a failing test whose name holds an unescaped ">"', () => {
   writeFileSync(file, '<testsuite><testcase name="a > b/> spec: a/b/c"><failure/></testcase><testcase name=\'x > spec: d/e/f\'/></testsuite>');
   assert.deepEqual([...readResults(file).results], [['a/b/c', 'failed'], ['d/e/f', 'passed']]);
 });
+
+test('assertions of property-based tests count as assertions', () => {
+  const bodies = {
+    'a.rs': 'proptest! { fn p(n in 0..9) { prop_assert_eq!(f(n), 0); } }',
+    'b.test.js': 'fc.assert(fc.property(fc.nat(), (n) => f(n) === 0));',
+    'c.py': '@given(integers())\ndef test_p(n):\n    assert f(n) == 0',
+  };
+  for (const [file, body] of Object.entries(bodies)) {
+    const dir = tmp();
+    writeFileSync(join(dir, file), `// spec: a/b/c\n${body}\n`);
+    const asserted = new Set();
+    findCitations(dir, asserted);
+    assert.ok(asserted.has('a/b/c'), file);
+  }
+});
