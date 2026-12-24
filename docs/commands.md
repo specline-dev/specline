@@ -21,7 +21,7 @@ What `check` verifies about the specs is listed in [Spec format](spec-format.md#
 void expiredLinkRejected() { ... }
 ```
 
-`check` requires complete references, meaning every scenario is cited at least once. It reports found references as `cited` (with the source files containing them) and a `reference completeness` count per capability, and reports an `ERROR` when no repo cites a scenario or a source file cites a scenario that is no longer in the spec. Plans play no part, so you can delete them.
+`check` requires complete references, meaning every scenario is cited at least once. It reports found references as `cited` (with the source files containing them) and a `reference completeness` count per capability, and reports an `ERROR` when no repo cites a scenario or a source file cites a scenario or a capability that is no longer in the specs. Plans play no part, so you can delete them.
 
 A spec can be implemented by several repos, for example a backend and a frontend. List them once, in the specs repo's `specline/config.json` (paths relative to the specs repo):
 
@@ -55,6 +55,8 @@ If a listed repo is not on disk (for example a CI job that checks out only one r
 ```bash
 mvn test && specline check --results target/surefire-reports
 ```
+
+**Stale test.** `check` warns when a scenario's steps, or its requirement's text, changed after the test file citing it last changed, because the test may still prove the old wording. It compares the wording using git history, so reformatting, or adding another scenario, does not trigger it. The warning clears when the test file changes. It cannot see a test file that was changed for some other reason, and it needs full history: in GitHub Actions, set `fetch-depth: 0` on `actions/checkout`.
 
 **Stale plan.** `check` warns when `spec.md` changed after `plan.md` was written, because the plan may no longer match the spec. This is only a warning: a plan is never required. It dates a file by its last git commit, or by its modified time when the file has local changes or is not in git. Ask your agent for a new plan. Code that has moved ahead of the spec cannot be found mechanically; `specline-verify` looks for it.
 

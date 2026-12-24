@@ -110,7 +110,7 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
    specline check
    ```
 
-   This validates the specs and confirms that every scenario is cited in your code as `spec: <id>`, normally in a test. It also warns when a spec changed after its plan was written, so you know to ask for a new plan. It is fast and offline, so it also suits CI. It warns when no assertion follows a citation. It does not run your tests, but `specline check --results <report folder>` reads your JUnit XML test reports and fails on a scenario whose test failed. It does not determine whether a test meaningfully proves the scenario. The verify skill reviews that next.
+   This validates the specs and confirms that every scenario is cited in your code as `spec: <id>`, normally in a test. It also warns when a spec changed after its plan was written, so you know to ask for a new plan, and when a scenario changed after its test, so you know to recheck the test. It is fast and offline, so it also suits CI. It warns when no assertion follows a citation. It does not run your tests, but `specline check --results <report folder>` reads your JUnit XML test reports and fails on a scenario whose test failed. It does not determine whether a test meaningfully proves the scenario. The verify skill reviews that next.
 
 7. **Verify it.**
 
@@ -122,7 +122,7 @@ Run these in your project, with your agent (Claude Code, Cursor, Codex CLI or Ge
 
    Or tell your agent: *Verify password-reset*
 
-   The `specline-verify` skill inspects each file with a scenario citation, confirms that a meaningful test covers it, reads the code, runs the test suite and checks the changes against your standards. It reports what to fix, including behavior in the code that the spec does not describe, and says "Verified" only when every scenario is verified and the tests pass.
+   The `specline-verify` skill inspects each file with a scenario citation, confirms that a meaningful test covers it, reads the code, runs the test suite and checks the changes against your standards. It also breaks the code on purpose, in a temporary copy, to see whether the tests notice. It reports what to fix, including behavior in the code that the spec does not describe, and says "Verified" only when every scenario is verified and the tests pass.
 
 ## Learn more
 

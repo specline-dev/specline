@@ -27,9 +27,11 @@ export function readResults(path) {
   const rank = { skipped: 0, passed: 1, failed: 2 };
   const results = new Map();
   let cases = 0;
+  // Attribute values are matched whole, because an unescaped ">" is legal inside them.
+  const testcase = /<testcase\b((?:"[^"]*"|'[^']*'|[^>"'])*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g;
   for (const file of xmlFiles(path)) {
     const xml = readFileSync(file, 'utf8');
-    for (const m of xml.matchAll(/<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g)) {
+    for (const m of xml.matchAll(testcase)) {
       cases++;
       const body = m[2] ?? '';
       const status = /<(failure|error)\b/.test(body) ? 'failed' : /<skipped\b/.test(body) ? 'skipped' : 'passed';
